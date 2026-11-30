@@ -1,6 +1,7 @@
 package com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.menu;
 
 import java.util.Optional;
+
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -8,30 +9,33 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum MenuOption {
 
-  LIST_USERS(1, "List all users"),
-  FIND_USER(2, "Find user by ID"),
-  CREATE_USER(3, "Create user"),
-  UPDATE_USER(4, "Update user"),
-  DELETE_USER(5, "Delete user"),
-  LOGIN(6, "Login"),
+    LIST_USERS(1, "List all users"),
+    FIND_USER(2, "Find user by ID"),
+    CREATE_USER(3, "Create user"),
+    UPDATE_USER(4, "Update user"),
+    DELETE_USER(5, "Delete user"),
+    LOGIN(6, "Login"),
 
-  LIST_COLECCIONES(7, "List all collections"),
-  FIND_COLECCION(8, "Find collection by number"),
-  CREATE_COLECCION(9, "Create collection"),
-  UPDATE_COLECCION(10, "Update collection"),
-  DELETE_COLECCION(11, "Delete collection"),
+    LIST_COLECCIONES(7, "List all collections"),
+    FIND_COLECCION(8, "Find collection by number"),
+    CREATE_COLECCION(9, "Create collection"),
+    UPDATE_COLECCION(10, "Update collection"),
+    DELETE_COLECCION(11, "Delete collection"),
 
-  EXIT(0, "Exit");
+    // Consulta 1: buscar obras por artista
+    FIND_OBRAS_BY_ARTISTA(12, "Find works by artist"),
 
-  private final int number;
-  private final String description;
+    EXIT(0, "Exit");
 
-  public static Optional<MenuOption> fromNumber(final int number) {
-    for (final MenuOption option : values()) {
-      if (option.number == number) {
-        return Optional.of(option);
-      }
+    private final int number;
+    private final String description;
+
+    public static Optional<MenuOption> fromNumber(final int number) {
+        for (final MenuOption option : values()) {
+            if (option.number == number) {
+                return Optional.of(option);
+            }
+        }
+        return Optional.empty();
     }
-    return Optional.empty();
-  }
 }

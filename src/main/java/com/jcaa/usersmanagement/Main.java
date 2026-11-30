@@ -9,22 +9,29 @@ import org.slf4j.LoggerFactory;
 
 public final class Main {
 
-  private static final Logger log = LoggerFactory.getLogger(Main.class);
+    private static final Logger log =
+            LoggerFactory.getLogger(Main.class);
 
-  public static void main(final String[] args) {
-    log.info("Starting Users Management System...");
-    final DependencyContainer container = new DependencyContainer();
+    public static void main(final String[] args) {
 
-    try (final Scanner scanner = new Scanner(System.in)) {
-      new UserManagementCli(
-          container.userController(),
-          container.createColeccionUseCase(),
-          container.getColeccionByNumeroUseCase(),
-          container.updateColeccionUseCase(),
-          container.deleteColeccionUseCase(),
-          container.getAllColeccionesUseCase(),
-          new ConsoleIO(scanner, System.out))
-          .start();
+        log.info("Starting Users Management System...");
+
+        final DependencyContainer container =
+                new DependencyContainer();
+
+        try (final Scanner scanner = new Scanner(System.in)) {
+
+            new UserManagementCli(
+                    container.userController(),
+                    container.createColeccionUseCase(),
+                    container.getColeccionByNumeroUseCase(),
+                    container.updateColeccionUseCase(),
+                    container.deleteColeccionUseCase(),
+                    container.getAllColeccionesUseCase(),
+                    container.getObrasByArtistaUseCase(),
+                    new ConsoleIO(scanner, System.out))
+                    .start();
+        }
     }
-  }
 }
+

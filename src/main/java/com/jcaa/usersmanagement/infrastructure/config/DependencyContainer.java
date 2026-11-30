@@ -12,6 +12,7 @@ import com.jcaa.usersmanagement.application.port.in.GetColeccionByNumeroUseCase;
 import com.jcaa.usersmanagement.application.port.in.UpdateColeccionUseCase;
 import com.jcaa.usersmanagement.application.port.in.DeleteColeccionUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetAllColeccionesUseCase;
+import com.jcaa.usersmanagement.application.port.in.GetObrasByArtistaUseCase;
 
 import com.jcaa.usersmanagement.application.service.CreateUserService;
 import com.jcaa.usersmanagement.application.service.DeleteUserService;
@@ -27,12 +28,14 @@ import com.jcaa.usersmanagement.application.service.UpdateColeccionService;
 import com.jcaa.usersmanagement.application.service.DeleteColeccionService;
 import com.jcaa.usersmanagement.application.service.GetAllColeccionesService;
 
+import com.jcaa.usersmanagement.application.service.GetObrasByArtistaService;
 import com.jcaa.usersmanagement.infrastructure.adapter.email.JavaMailEmailSenderAdapter;
 import com.jcaa.usersmanagement.infrastructure.adapter.email.SmtpConfig;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConfig;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConnectionFactory;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.UserRepositoryMySQL;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.ColeccionRepositoryInMemory;
+import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.AlbumMusicalQueryRepositoryMySQL;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.UserController;
 
 import java.sql.Connection;
@@ -40,135 +43,157 @@ import jakarta.validation.Validator;
 
 public final class DependencyContainer {
 
-  private static final String DB_HOST = "db.host";
-  private static final String DB_PORT = "db.port";
-  private static final String DB_NAME = "db.name";
-  private static final String DB_USER = "db.username";
-  private static final String DB_PASSWORD = "db.password";
+    private static final String DB_HOST = "db.host";
+    private static final String DB_PORT = "db.port";
+    private static final String DB_NAME = "db.name";
+    private static final String DB_USER = "db.username";
+    private static final String DB_PASSWORD = "db.password";
 
-  private static final String SMTP_HOST = "smtp.host";
-  private static final String SMTP_PORT = "smtp.port";
-  private static final String SMTP_USER = "smtp.username";
-  private static final String SMTP_PASSWORD = "smtp.password";
-  private static final String SMTP_FROM = "smtp.from.address";
-  private static final String SMTP_FROM_NAME = "smtp.from.name";
+    private static final String SMTP_HOST = "smtp.host";
+    private static final String SMTP_PORT = "smtp.port";
+    private static final String SMTP_USER = "smtp.username";
+    private static final String SMTP_PASSWORD = "smtp.password";
+    private static final String SMTP_FROM = "smtp.from.address";
+    private static final String SMTP_FROM_NAME = "smtp.from.name";
 
-  private final UserController userController;
-  private final CreateColeccionUseCase createColeccionUseCase;
-  private final GetColeccionByNumeroUseCase getColeccionByNumeroUseCase;
-  private final UpdateColeccionUseCase updateColeccionUseCase;
-  private final DeleteColeccionUseCase deleteColeccionUseCase;
-  private final GetAllColeccionesUseCase getAllColeccionesUseCase;
+    private final UserController userController;
+    private final CreateColeccionUseCase createColeccionUseCase;
+    private final GetColeccionByNumeroUseCase getColeccionByNumeroUseCase;
+    private final UpdateColeccionUseCase updateColeccionUseCase;
+    private final DeleteColeccionUseCase deleteColeccionUseCase;
+    private final GetAllColeccionesUseCase getAllColeccionesUseCase;
 
-  public DependencyContainer() {
-    final AppProperties properties = new AppProperties();
+    // Consulta 1: caso de uso para buscar obras por artista
+    private final GetObrasByArtistaUseCase getObrasByArtistaUseCase;
 
-    final Connection connection = buildDatabaseConnection(properties);
-    final UserRepositoryMySQL userRepository = new UserRepositoryMySQL(connection);
+    public DependencyContainer() {
+        final AppProperties properties = new AppProperties();
 
-    final JavaMailEmailSenderAdapter emailSender =
-        new JavaMailEmailSenderAdapter(buildSmtpConfig(properties));
-    final EmailNotificationService emailNotification =
-        new EmailNotificationService(emailSender);
+        final Connection connection = buildDatabaseConnection(properties);
 
-    // Construir Validator para las validaciones en la capa de aplicación
-    final Validator validator = ValidatorProvider.buildValidator();
+        final UserRepositoryMySQL userRepository =
+                new UserRepositoryMySQL(connection);
 
-    // Crear el repositorio compartido en memoria para Coleccion
-    final ColeccionRepositoryInMemory coleccionRepository =
-        new ColeccionRepositoryInMemory();
+        // Consulta 1: crear el repositorio usando la conexión compartida a Aiven
+        final AlbumMusicalQueryRepositoryMySQL albumMusicalQueryRepository =
+                new AlbumMusicalQueryRepositoryMySQL(connection);
 
-    // Configurar los casos de uso de Coleccion
-    this.createColeccionUseCase =
-        new CreateColeccionService(coleccionRepository, validator);
+        // Consulta 1: configurar el caso de uso
+        this.getObrasByArtistaUseCase =
+                new GetObrasByArtistaService(albumMusicalQueryRepository);
 
-    this.getColeccionByNumeroUseCase =
-        new GetColeccionByNumeroService(coleccionRepository, validator);
+        final JavaMailEmailSenderAdapter emailSender =
+                new JavaMailEmailSenderAdapter(buildSmtpConfig(properties));
 
-    this.updateColeccionUseCase =
-        new UpdateColeccionService(
-            coleccionRepository, coleccionRepository, validator);
+        final EmailNotificationService emailNotification =
+                new EmailNotificationService(emailSender);
 
-    this.deleteColeccionUseCase =
-        new DeleteColeccionService(
-            coleccionRepository, coleccionRepository, validator);
+        // Construir Validator para las validaciones en la capa de aplicación
+        final Validator validator = ValidatorProvider.buildValidator();
 
-    this.getAllColeccionesUseCase =
-        new GetAllColeccionesService(coleccionRepository);
+        // Crear el repositorio compartido en memoria para Coleccion
+        final ColeccionRepositoryInMemory coleccionRepository =
+                new ColeccionRepositoryInMemory();
 
-    final CreateUserUseCase createUserUseCase =
-        new CreateUserService(
-            userRepository, userRepository, emailNotification, validator);
+        // Configurar los casos de uso de Coleccion
+        this.createColeccionUseCase =
+                new CreateColeccionService(coleccionRepository, validator);
 
-    final UpdateUserUseCase updateUserUseCase =
-        new UpdateUserService(
-            userRepository, userRepository, userRepository,
-            emailNotification, validator);
+        this.getColeccionByNumeroUseCase =
+                new GetColeccionByNumeroService(coleccionRepository, validator);
 
-    final DeleteUserUseCase deleteUserUseCase =
-        new DeleteUserService(userRepository, userRepository, validator);
+        this.updateColeccionUseCase =
+                new UpdateColeccionService(
+                        coleccionRepository, coleccionRepository, validator);
 
-    final GetUserByIdUseCase getUserByIdUseCase =
-        new GetUserByIdService(userRepository, validator);
+        this.deleteColeccionUseCase =
+                new DeleteColeccionService(
+                        coleccionRepository, coleccionRepository, validator);
 
-    final GetAllUsersUseCase getAllUsersUseCase =
-        new GetAllUsersService(userRepository);
+        this.getAllColeccionesUseCase =
+                new GetAllColeccionesService(coleccionRepository);
 
-    final LoginUseCase loginUseCase =
-        new LoginService(userRepository, validator);
+        final CreateUserUseCase createUserUseCase =
+                new CreateUserService(
+                        userRepository, userRepository, emailNotification, validator);
 
-    this.userController =
-        new UserController(
-            createUserUseCase,
-            updateUserUseCase,
-            deleteUserUseCase,
-            getUserByIdUseCase,
-            getAllUsersUseCase,
-            loginUseCase);
-  }
+        final UpdateUserUseCase updateUserUseCase =
+                new UpdateUserService(
+                        userRepository, userRepository, userRepository,
+                        emailNotification, validator);
 
-  public UserController userController() {
-    return userController;
-  }
+        final DeleteUserUseCase deleteUserUseCase =
+                new DeleteUserService(userRepository, userRepository, validator);
 
-  public CreateColeccionUseCase createColeccionUseCase() {
-    return createColeccionUseCase;
-  }
+        final GetUserByIdUseCase getUserByIdUseCase =
+                new GetUserByIdService(userRepository, validator);
 
-  public GetColeccionByNumeroUseCase getColeccionByNumeroUseCase() {
-    return getColeccionByNumeroUseCase;
-  }
+        final GetAllUsersUseCase getAllUsersUseCase =
+                new GetAllUsersService(userRepository);
 
-  public UpdateColeccionUseCase updateColeccionUseCase() {
-    return updateColeccionUseCase;
-  }
+        final LoginUseCase loginUseCase =
+                new LoginService(userRepository, validator);
 
-  public DeleteColeccionUseCase deleteColeccionUseCase() {
-    return deleteColeccionUseCase;
-  }
+        this.userController =
+                new UserController(
+                        createUserUseCase,
+                        updateUserUseCase,
+                        deleteUserUseCase,
+                        getUserByIdUseCase,
+                        getAllUsersUseCase,
+                        loginUseCase);
+    }
 
-  public GetAllColeccionesUseCase getAllColeccionesUseCase() {
-    return getAllColeccionesUseCase;
-  }
+    public UserController userController() {
+        return userController;
+    }
 
-  private static Connection buildDatabaseConnection(final AppProperties properties) {
-    final DatabaseConfig config =
-        new DatabaseConfig(
-            properties.getEnvOrProperty("DB_HOST", DB_HOST),
-            properties.getIntEnvOrProperty("DB_PORT", DB_PORT),
-            properties.getEnvOrProperty("DB_NAME", DB_NAME),
-            properties.getEnvOrProperty("DB_USERNAME", DB_USER),
-            properties.getEnvOrProperty("DB_PASSWORD", DB_PASSWORD));
-    return DatabaseConnectionFactory.createConnection(config);
-  }
+    public CreateColeccionUseCase createColeccionUseCase() {
+        return createColeccionUseCase;
+    }
 
-  private static SmtpConfig buildSmtpConfig(final AppProperties properties) {
-    return new SmtpConfig(
-        properties.get(SMTP_HOST),
-        properties.getInt(SMTP_PORT),
-        properties.get(SMTP_USER),
-        properties.get(SMTP_PASSWORD),
-        properties.get(SMTP_FROM),
-        properties.get(SMTP_FROM_NAME));
-  }
+    public GetColeccionByNumeroUseCase getColeccionByNumeroUseCase() {
+        return getColeccionByNumeroUseCase;
+    }
+
+    public UpdateColeccionUseCase updateColeccionUseCase() {
+        return updateColeccionUseCase;
+    }
+
+    public DeleteColeccionUseCase deleteColeccionUseCase() {
+        return deleteColeccionUseCase;
+    }
+
+    public GetAllColeccionesUseCase getAllColeccionesUseCase() {
+        return getAllColeccionesUseCase;
+    }
+
+    // Consulta 1: proporcionar el caso de uso al menú
+    public GetObrasByArtistaUseCase getObrasByArtistaUseCase() {
+        return getObrasByArtistaUseCase;
+    }
+
+    private static Connection buildDatabaseConnection(
+            final AppProperties properties) {
+
+        final DatabaseConfig config =
+                new DatabaseConfig(
+                        properties.getEnvOrProperty("DB_HOST", DB_HOST),
+                        properties.getIntEnvOrProperty("DB_PORT", DB_PORT),
+                        properties.getEnvOrProperty("DB_NAME", DB_NAME),
+                        properties.getEnvOrProperty("DB_USERNAME", DB_USER),
+                        properties.getEnvOrProperty("DB_PASSWORD", DB_PASSWORD));
+
+        return DatabaseConnectionFactory.createConnection(config);
+    }
+
+    private static SmtpConfig buildSmtpConfig(final AppProperties properties) {
+        return new SmtpConfig(
+                properties.get(SMTP_HOST),
+                properties.getInt(SMTP_PORT),
+                properties.get(SMTP_USER),
+                properties.get(SMTP_PASSWORD),
+                properties.get(SMTP_FROM),
+                properties.get(SMTP_FROM_NAME));
+    }
 }
