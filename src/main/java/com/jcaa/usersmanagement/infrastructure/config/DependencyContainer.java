@@ -154,12 +154,11 @@ public final class DependencyContainer {
   private static Connection buildDatabaseConnection(final AppProperties properties) {
     final DatabaseConfig config =
         new DatabaseConfig(
-            properties.get(DB_HOST),
-            properties.getInt(DB_PORT),
-            properties.get(DB_NAME),
-            properties.get(DB_USER),
-            properties.get(DB_PASSWORD));
-
+            properties.getEnvOrProperty("DB_HOST", DB_HOST),
+            properties.getIntEnvOrProperty("DB_PORT", DB_PORT),
+            properties.getEnvOrProperty("DB_NAME", DB_NAME),
+            properties.getEnvOrProperty("DB_USERNAME", DB_USER),
+            properties.getEnvOrProperty("DB_PASSWORD", DB_PASSWORD));
     return DatabaseConnectionFactory.createConnection(config);
   }
 
