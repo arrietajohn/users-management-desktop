@@ -1,4 +1,5 @@
 # users-menagement-desktop-hezagonal-ddd
+
 Ejemplo de una aplicación Desktop que hace CRUDL y control de acceso de Usuarios, escrita en Java, arquitectura Hexagonal y enfoque DDD, usando buenas prácticas y Clean Code.
 
 Este es un ejemplo de Proyecto Java con hexagonal para los alumnos de UdeC.
@@ -72,3 +73,68 @@ La consulta se desarrolla siguiendo la arquitectura hexagonal del proyecto:
 - `FindObrasByArtistaHandler`: permite ingresar el nombre del artista desde la interfaz de consola.
 
 La consulta se encuentra integrada en el menú principal como opción número 12.
+
+---
+
+### Consulta 2. Buscar todas las obras de un género musical
+
+**Descripción:**
+
+Permite consultar todas las obras musicales que pertenecen a un género específico, utilizando el nombre del género como criterio de búsqueda.
+
+**Objetivo:**
+
+Obtener el listado de obras registradas en la base de datos Álbum Musical que corresponden al género musical seleccionado.
+
+**Tablas relacionadas:**
+
+- `generos`: contiene la información de los géneros musicales.
+- `obra_genero`: relaciona los géneros con las obras musicales.
+- `obra`: contiene la información de las obras.
+
+**Parámetro de búsqueda:**
+
+- `nombreGenero`: nombre del género musical que se desea consultar.
+
+**Consulta SQL:**
+
+```sql
+SELECT
+    g.id_genero,
+    g.nombre AS genero,
+    o.clave_obra,
+    o.nombre AS obra
+FROM generos g
+INNER JOIN obra_genero og
+    ON g.id_genero = og.id_genero
+INNER JOIN obra o
+    ON og.clave_obra = o.clave_obra
+WHERE g.nombre = ?
+ORDER BY o.nombre;
+```
+
+El signo `?` representa el parámetro que se establece mediante `PreparedStatement`, evitando concatenar directamente el valor ingresado por el usuario en la sentencia SQL.
+
+**Ejemplo de ejecución:**
+
+```text
+Ingrese el nombre del género musical: Rock
+```
+
+**Resultado esperado:**
+
+| Género | Obra |
+|---|---|
+| Rock | Signos |
+
+**Implementación:**
+
+La consulta se desarrolla siguiendo la arquitectura hexagonal del proyecto:
+
+- `GetObrasByGeneroUseCase`: define el caso de uso.
+- `GetObrasByGeneroPort`: define el puerto de salida.
+- `GetObrasByGeneroService`: implementa la lógica del caso de uso.
+- `AlbumMusicalQueryRepositoryMySQL`: ejecuta la consulta SQL mediante JDBC.
+- `FindObrasByGeneroHandler`: permite ingresar el nombre del género musical desde la interfaz de consola.
+
+La consulta se encuentra integrada en el menú principal como opción número 13.

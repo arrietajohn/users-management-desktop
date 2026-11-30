@@ -12,7 +12,10 @@ import com.jcaa.usersmanagement.application.port.in.GetColeccionByNumeroUseCase;
 import com.jcaa.usersmanagement.application.port.in.UpdateColeccionUseCase;
 import com.jcaa.usersmanagement.application.port.in.DeleteColeccionUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetAllColeccionesUseCase;
+
+// Consultas del álbum musical
 import com.jcaa.usersmanagement.application.port.in.GetObrasByArtistaUseCase;
+import com.jcaa.usersmanagement.application.port.in.GetObrasByGeneroUseCase;
 
 import com.jcaa.usersmanagement.application.service.CreateUserService;
 import com.jcaa.usersmanagement.application.service.DeleteUserService;
@@ -28,7 +31,10 @@ import com.jcaa.usersmanagement.application.service.UpdateColeccionService;
 import com.jcaa.usersmanagement.application.service.DeleteColeccionService;
 import com.jcaa.usersmanagement.application.service.GetAllColeccionesService;
 
+// Servicios de las consultas
 import com.jcaa.usersmanagement.application.service.GetObrasByArtistaService;
+import com.jcaa.usersmanagement.application.service.GetObrasByGeneroService;
+
 import com.jcaa.usersmanagement.infrastructure.adapter.email.JavaMailEmailSenderAdapter;
 import com.jcaa.usersmanagement.infrastructure.adapter.email.SmtpConfig;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConfig;
@@ -36,6 +42,7 @@ import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.Databa
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.UserRepositoryMySQL;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.ColeccionRepositoryInMemory;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.AlbumMusicalQueryRepositoryMySQL;
+
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.UserController;
 
 import java.sql.Connection;
@@ -63,8 +70,11 @@ public final class DependencyContainer {
     private final DeleteColeccionUseCase deleteColeccionUseCase;
     private final GetAllColeccionesUseCase getAllColeccionesUseCase;
 
-    // Consulta 1: caso de uso para buscar obras por artista
+    // Consulta 1: obras por artista
     private final GetObrasByArtistaUseCase getObrasByArtistaUseCase;
+
+    // Consulta 2: obras por género
+    private final GetObrasByGeneroUseCase getObrasByGeneroUseCase;
 
     public DependencyContainer() {
         final AppProperties properties = new AppProperties();
@@ -74,13 +84,17 @@ public final class DependencyContainer {
         final UserRepositoryMySQL userRepository =
                 new UserRepositoryMySQL(connection);
 
-        // Consulta 1: crear el repositorio usando la conexión compartida a Aiven
+        // Repositorio compartido para las consultas del álbum musical
         final AlbumMusicalQueryRepositoryMySQL albumMusicalQueryRepository =
                 new AlbumMusicalQueryRepositoryMySQL(connection);
 
-        // Consulta 1: configurar el caso de uso
+        // Configurar consulta 1: obras por artista
         this.getObrasByArtistaUseCase =
                 new GetObrasByArtistaService(albumMusicalQueryRepository);
+
+        // Configurar consulta 2: obras por género
+        this.getObrasByGeneroUseCase =
+                new GetObrasByGeneroService(albumMusicalQueryRepository);
 
         final JavaMailEmailSenderAdapter emailSender =
                 new JavaMailEmailSenderAdapter(buildSmtpConfig(properties));
@@ -168,9 +182,14 @@ public final class DependencyContainer {
         return getAllColeccionesUseCase;
     }
 
-    // Consulta 1: proporcionar el caso de uso al menú
+    // Acceso al caso de uso de la consulta 1
     public GetObrasByArtistaUseCase getObrasByArtistaUseCase() {
         return getObrasByArtistaUseCase;
+    }
+
+    // Acceso al caso de uso de la consulta 2
+    public GetObrasByGeneroUseCase getObrasByGeneroUseCase() {
+        return getObrasByGeneroUseCase;
     }
 
     private static Connection buildDatabaseConnection(
