@@ -1,4 +1,3 @@
-
 package com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli;
 
 import com.jcaa.usersmanagement.application.port.in.CreateColeccionUseCase;
@@ -7,8 +6,9 @@ import com.jcaa.usersmanagement.application.port.in.GetAllColeccionesUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetColeccionByNumeroUseCase;
 import com.jcaa.usersmanagement.application.port.in.UpdateColeccionUseCase;
 
-// Consulta 1: caso de uso
+// Consultas del álbum musical
 import com.jcaa.usersmanagement.application.port.in.GetObrasByArtistaUseCase;
+import com.jcaa.usersmanagement.application.port.in.GetObrasByGeneroUseCase;
 
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.CreateColeccionHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.CreateUserHandler;
@@ -22,7 +22,11 @@ import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.Lo
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.OperationHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.UpdateColeccionHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.UpdateUserHandler;
+
+// Handlers de las consultas
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindObrasByArtistaHandler;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindObrasByGeneroHandler;
+
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.ColeccionResponsePrinter;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.ConsoleIO;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.UserResponsePrinter;
@@ -55,8 +59,11 @@ public final class UserManagementCli {
     private final DeleteColeccionUseCase deleteColeccionUseCase;
     private final GetAllColeccionesUseCase getAllColeccionesUseCase;
 
-    // Consulta 1: caso de uso para buscar obras por artista
+    // Consulta 1: obras por artista
     private final GetObrasByArtistaUseCase getObrasByArtistaUseCase;
+
+    // Consulta 2: obras por género
+    private final GetObrasByGeneroUseCase getObrasByGeneroUseCase;
 
     private final ConsoleIO console;
 
@@ -157,10 +164,15 @@ public final class UserManagementCli {
                         new DeleteColeccionHandler(
                                 deleteColeccionUseCase, console)),
 
-                // Consulta 1: buscar obras por nombre del artista
+                // Consulta 1: buscar obras por artista
                 Map.entry(MenuOption.FIND_OBRAS_BY_ARTISTA,
                         new FindObrasByArtistaHandler(
-                                getObrasByArtistaUseCase, console))
+                                getObrasByArtistaUseCase, console)),
+
+                // Consulta 2: buscar obras por género
+                Map.entry(MenuOption.FIND_OBRAS_BY_GENERO,
+                        new FindObrasByGeneroHandler(
+                                getObrasByGeneroUseCase, console))
         );
     }
 

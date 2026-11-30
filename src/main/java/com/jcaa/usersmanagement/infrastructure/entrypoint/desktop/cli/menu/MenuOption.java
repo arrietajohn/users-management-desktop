@@ -25,6 +25,9 @@ public enum MenuOption {
     // Consulta 1: buscar obras por artista
     FIND_OBRAS_BY_ARTISTA(12, "Find works by artist"),
 
+    // Consulta 2: buscar obras por género musical
+    FIND_OBRAS_BY_GENERO(13, "Find works by musical genre"),
+
     EXIT(0, "Exit");
 
     private final int number;
