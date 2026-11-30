@@ -15,8 +15,6 @@ public final class AppProperties {
     this(AppProperties.class.getClassLoader().getResourceAsStream(PROPERTIES_FILE));
   }
 
-  // Package-private — test entry point: inject null to simulate file-not-found,
-  // a failing stream to simulate IOException, or a valid stream for the happy path.
   AppProperties(final InputStream stream) {
     this.properties = doLoad(stream);
   }
@@ -38,7 +36,21 @@ public final class AppProperties {
     return value;
   }
 
+  public String getEnvOrProperty(final String envKey, final String propertyKey) {
+    final String envValue = System.getenv(envKey);
+
+    if (envValue != null && !envValue.isBlank()) {
+      return envValue;
+    }
+
+    return get(propertyKey);
+  }
+
   public int getInt(final String key) {
     return Integer.parseInt(get(key));
+  }
+
+  public int getIntEnvOrProperty(final String envKey, final String propertyKey) {
+    return Integer.parseInt(getEnvOrProperty(envKey, propertyKey));
   }
 }
