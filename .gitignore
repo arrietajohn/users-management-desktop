@@ -40,3 +40,12 @@ build/
 .idea/
 *.log
 
+
+reports/*.json
+reports/*.xlsx
+reports/*.pdf
+reports/*.csv
+!reports/.gitkeep
+exam_doc.xml
+exam_clean.txt
+README_full.md
