@@ -34,6 +34,9 @@ public enum MenuOption {
     // Consulta 4: consultar detalles de una colección
     FIND_DETALLE_COLECCION(15, "Find collection details"),
 
+    // Consulta 5: consultar cantidad total de existencias
+    FIND_TOTAL_EXISTENCIAS(16, "Find total stock"),
+
     EXIT(0, "Exit");
 
     private final int number;

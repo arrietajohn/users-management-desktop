@@ -43,6 +43,9 @@ public final class Main {
                     // Consulta 4: detalles de una colección
                     container.getDetalleColeccionUseCase(),
 
+                    // Consulta 5: cantidad total de existencias
+                    container.getTotalExistenciasUseCase(),
+
                     new ConsoleIO(scanner, System.out))
                     .start();
         }
