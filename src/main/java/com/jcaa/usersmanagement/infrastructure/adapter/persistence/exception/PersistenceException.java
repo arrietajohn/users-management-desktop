@@ -16,8 +16,12 @@ public final class PersistenceException extends RuntimeException {
   private static final String MESSAGE_ALL_NINO = "Failed to retrieve all children.";
   private static final String MESSAGE_DELETE_NINO = "Failed to delete child with identity number: '%s'.";
 
-  private PersistenceException(final String message, final Throwable cause) {
+  public PersistenceException(final String message, final Throwable cause) {
     super(message, cause);
+  }
+
+  public static PersistenceException becauseReportQueryFailed(final String detail, final Throwable cause) {
+    return new PersistenceException(detail, cause);
   }
 
   public static PersistenceException becauseSaveFailed(final String userId, final Throwable cause) {
@@ -76,3 +80,4 @@ public final class PersistenceException extends RuntimeException {
     return new PersistenceException(String.format(MESSAGE_DELETE_NINO, identityNumber), cause);
   }
 }
+
