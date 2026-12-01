@@ -33,6 +33,11 @@ public final class AppProperties {
   }
 
   public String get(final String key) {
+    final String envKey = key.toUpperCase().replace('.', '_');
+    final String envValue = System.getenv(envKey);
+    if (envValue != null && !envValue.isBlank()) {
+      return envValue;
+    }
     final String value = properties.getProperty(key);
     Objects.requireNonNull(value, "Property not found in " + PROPERTIES_FILE + ": " + key);
     return value;
