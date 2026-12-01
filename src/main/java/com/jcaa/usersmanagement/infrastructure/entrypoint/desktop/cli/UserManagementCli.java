@@ -9,9 +9,9 @@ import com.jcaa.usersmanagement.application.port.in.GetAllColeccionesUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetColeccionByNumeroUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetDetalleColeccionUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetObrasByAnioUseCase;
-// Consultas del álbum musical
 import com.jcaa.usersmanagement.application.port.in.GetObrasByArtistaUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetObrasByGeneroUseCase;
+import com.jcaa.usersmanagement.application.port.in.GetTotalExistenciasUseCase;
 import com.jcaa.usersmanagement.application.port.in.UpdateColeccionUseCase;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.CreateColeccionHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.CreateUserHandler;
@@ -22,6 +22,7 @@ import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.Fi
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindObrasByAnioHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindObrasByArtistaHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindObrasByGeneroHandler;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindTotalExistenciasHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindUserByIdHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.ListColeccionesHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.ListUsersHandler;
@@ -68,6 +69,9 @@ public final class UserManagementCli {
 
     // Consulta 4: detalles de una colección
     private final GetDetalleColeccionUseCase getDetalleColeccionUseCase;
+
+    // Consulta 5: cantidad total de CD y colecciones
+    private final GetTotalExistenciasUseCase getTotalExistenciasUseCase;
 
     private final ConsoleIO console;
 
@@ -186,7 +190,12 @@ public final class UserManagementCli {
                 // Consulta 4: consultar detalles de una colección
                 Map.entry(MenuOption.FIND_DETALLE_COLECCION,
                         new FindDetalleColeccionHandler(
-                                getDetalleColeccionUseCase, console))
+                                getDetalleColeccionUseCase, console)),
+
+                // Consulta 5: consultar cantidad total de existencias
+                Map.entry(MenuOption.FIND_TOTAL_EXISTENCIAS,
+                        new FindTotalExistenciasHandler(
+                                getTotalExistenciasUseCase, console))
         );
     }
 

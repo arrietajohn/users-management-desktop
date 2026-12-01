@@ -11,9 +11,9 @@ import com.jcaa.usersmanagement.application.port.in.GetAllUsersUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetColeccionByNumeroUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetDetalleColeccionUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetObrasByAnioUseCase;
-// Consultas del álbum musical
 import com.jcaa.usersmanagement.application.port.in.GetObrasByArtistaUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetObrasByGeneroUseCase;
+import com.jcaa.usersmanagement.application.port.in.GetTotalExistenciasUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetUserByIdUseCase;
 import com.jcaa.usersmanagement.application.port.in.LoginUseCase;
 import com.jcaa.usersmanagement.application.port.in.UpdateColeccionUseCase;
@@ -28,9 +28,9 @@ import com.jcaa.usersmanagement.application.service.GetAllUsersService;
 import com.jcaa.usersmanagement.application.service.GetColeccionByNumeroService;
 import com.jcaa.usersmanagement.application.service.GetDetalleColeccionService;
 import com.jcaa.usersmanagement.application.service.GetObrasByAnioService;
-// Servicios de las consultas
 import com.jcaa.usersmanagement.application.service.GetObrasByArtistaService;
 import com.jcaa.usersmanagement.application.service.GetObrasByGeneroService;
+import com.jcaa.usersmanagement.application.service.GetTotalExistenciasService;
 import com.jcaa.usersmanagement.application.service.GetUserByIdService;
 import com.jcaa.usersmanagement.application.service.LoginService;
 import com.jcaa.usersmanagement.application.service.UpdateColeccionService;
@@ -80,6 +80,9 @@ public final class DependencyContainer {
     // Consulta 4: detalles y precio total de una colección
     private final GetDetalleColeccionUseCase getDetalleColeccionUseCase;
 
+    // Consulta 5: cantidad total de CD y colecciones
+    private final GetTotalExistenciasUseCase getTotalExistenciasUseCase;
+
     public DependencyContainer() {
         final AppProperties properties = new AppProperties();
 
@@ -107,6 +110,10 @@ public final class DependencyContainer {
         // Configurar consulta 4: detalles de una colección
         this.getDetalleColeccionUseCase =
                 new GetDetalleColeccionService(albumMusicalQueryRepository);
+
+        // Configurar consulta 5: cantidad total de existencias
+        this.getTotalExistenciasUseCase =
+                new GetTotalExistenciasService(albumMusicalQueryRepository);
 
         final JavaMailEmailSenderAdapter emailSender =
                 new JavaMailEmailSenderAdapter(buildSmtpConfig(properties));
@@ -212,6 +219,11 @@ public final class DependencyContainer {
     // Acceso al caso de uso de la consulta 4
     public GetDetalleColeccionUseCase getDetalleColeccionUseCase() {
         return getDetalleColeccionUseCase;
+    }
+
+    // Acceso al caso de uso de la consulta 5
+    public GetTotalExistenciasUseCase getTotalExistenciasUseCase() {
+        return getTotalExistenciasUseCase;
     }
 
     private static Connection buildDatabaseConnection(

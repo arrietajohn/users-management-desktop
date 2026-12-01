@@ -7,16 +7,16 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.jcaa.usersmanagement.application.port.in.GetDetalleColeccionUseCase.ColeccionDetalleResult;
 import com.jcaa.usersmanagement.application.port.in.GetObrasByAnioUseCase.ObraAnioResult;
 import com.jcaa.usersmanagement.application.port.in.GetObrasByArtistaUseCase.ObraArtistaResult;
 import com.jcaa.usersmanagement.application.port.in.GetObrasByGeneroUseCase.ObraGeneroResult;
-import com.jcaa.usersmanagement.application.port.in.GetDetalleColeccionUseCase.ColeccionDetalleResult;
-
+import com.jcaa.usersmanagement.application.port.in.GetTotalExistenciasUseCase.ExistenciasResult;
+import com.jcaa.usersmanagement.application.port.out.GetDetalleColeccionPort;
 import com.jcaa.usersmanagement.application.port.out.GetObrasByAnioPort;
 import com.jcaa.usersmanagement.application.port.out.GetObrasByArtistaPort;
 import com.jcaa.usersmanagement.application.port.out.GetObrasByGeneroPort;
-import com.jcaa.usersmanagement.application.port.out.GetDetalleColeccionPort;
-
+import com.jcaa.usersmanagement.application.port.out.GetTotalExistenciasPort;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.exception.PersistenceException;
 
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,8 @@ public final class AlbumMusicalQueryRepositoryMySQL
         implements GetObrasByArtistaPort,
                    GetObrasByGeneroPort,
                    GetObrasByAnioPort,
-                   GetDetalleColeccionPort {
+                   GetDetalleColeccionPort,
+                   GetTotalExistenciasPort {
 
     // Consulta 1: buscar obras por artista
     private static final String SQL_OBRAS_BY_ARTISTA =
@@ -72,6 +73,15 @@ public final class AlbumMusicalQueryRepositoryMySQL
             + "INNER JOIN obra o ON cd.clave_obra = o.clave_obra "
             + "WHERE c.numero_coleccion = ? "
             + "ORDER BY cd.numero_cd";
+
+    // Consulta 5: consultar cantidad total de CD y colecciones
+    private static final String SQL_TOTAL_EXISTENCIAS =
+            "SELECT 'CD' AS tipo_producto, "
+            + "SUM(existencias) AS cantidad_total "
+            + "FROM cds "
+            + "UNION ALL "
+            + "SELECT 'Colecciones', SUM(existencias) "
+            + "FROM colecciones";
 
     private final Connection connection;
 
@@ -196,6 +206,34 @@ public final class AlbumMusicalQueryRepositoryMySQL
                                     resultSet.getString("obra"),
                                     resultSet.getBigDecimal("precio_cd"),
                                     resultSet.getBigDecimal("precio_total_coleccion")
+                            );
+
+                    resultados.add(resultado);
+                }
+            }
+
+            return resultados;
+
+        } catch (final SQLException exception) {
+            throw PersistenceException.becauseFindAllFailed(exception);
+        }
+    }
+
+    // Ejecutar consulta 5
+    @Override
+    public List<ExistenciasResult> getTotalExistencias() {
+
+        final List<ExistenciasResult> resultados = new ArrayList<>();
+
+        try (final PreparedStatement statement =
+                     connection.prepareStatement(SQL_TOTAL_EXISTENCIAS)) {
+
+            try (final ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    final ExistenciasResult resultado =
+                            new ExistenciasResult(
+                                    resultSet.getString("tipo_producto"),
+                                    resultSet.getLong("cantidad_total")
                             );
 
                     resultados.add(resultado);

@@ -317,3 +317,72 @@ La consulta se desarrolla siguiendo la arquitectura hexagonal del proyecto:
 - `FindDetalleColeccionHandler`: solicita el número de colección y presenta los resultados en la interfaz de consola.
 
 La consulta se encuentra integrada en el menú principal como opción número 15.
+
+
+------------------------------------------------------------------------
+
+### Consulta 5. Consultar la cantidad total de CD y colecciones en existencia
+
+**Descripción:**
+
+Permite conocer la cantidad total de CD y colecciones que se encuentran registradas en existencia en la base de datos Álbum Musical.
+
+**Objetivo:**
+
+Obtener el total de unidades disponibles de CD y de colecciones, consultando los valores almacenados en las tablas correspondientes.
+
+**Tablas relacionadas:**
+
+- `cds`: contiene los CD registrados y su cantidad en existencia.
+- `colecciones`: contiene las colecciones registradas y su cantidad en existencia.
+
+**Parámetros de búsqueda:**
+
+Esta consulta no requiere parámetros, ya que calcula las cantidades generales de todos los registros de ambas tablas.
+
+**Consulta SQL:**
+
+```sql
+SELECT
+    'CD' AS tipo_producto,
+    SUM(existencias) AS cantidad_total
+FROM cds
+
+UNION ALL
+
+SELECT
+    'Colecciones',
+    SUM(existencias)
+FROM colecciones;
+```
+
+La función `SUM(existencias)` suma las cantidades registradas en la columna `existencias` de cada tabla. La instrucción `UNION ALL` combina ambos resultados en una sola respuesta, conservando una fila para los CD y otra para las colecciones.
+
+**Ejemplo de ejecución:**
+
+```text
+Seleccionar la opción 16: Find total stock
+```
+
+**Resultado esperado:**
+
+De acuerdo con los datos de prueba validados en la base de datos de Aiven, la consulta devuelve las siguientes cantidades:
+
+| Tipo de producto | Cantidad total |
+|---|---:|
+| CD | 65 |
+| Colecciones | 18 |
+
+Estos valores corresponden a los registros de prueba existentes en la base de datos y pueden variar si se modifican las cantidades almacenadas.
+
+**Implementación:**
+
+La consulta se desarrolla siguiendo la arquitectura hexagonal del proyecto:
+
+- `GetTotalExistenciasUseCase`: define el caso de uso y el resultado de la consulta.
+- `GetTotalExistenciasPort`: define el puerto de salida para recuperar las cantidades totales.
+- `GetTotalExistenciasService`: implementa la lógica del caso de uso.
+- `AlbumMusicalQueryRepositoryMySQL`: ejecuta la consulta SQL mediante JDBC.
+- `FindTotalExistenciasHandler`: solicita la ejecución del caso de uso y presenta las cantidades en la interfaz de consola.
+
+La consulta se encuentra integrada en el menú principal como opción número 16.
