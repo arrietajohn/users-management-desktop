@@ -1,26 +1,27 @@
 package com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository;
 
-import com.jcaa.usersmanagement.application.port.in.GetObrasByArtistaUseCase.ObraArtistaResult;
-import com.jcaa.usersmanagement.application.port.in.GetObrasByGeneroUseCase.ObraGeneroResult;
-
-import com.jcaa.usersmanagement.application.port.out.GetObrasByArtistaPort;
-import com.jcaa.usersmanagement.application.port.out.GetObrasByGeneroPort;
-
-import com.jcaa.usersmanagement.infrastructure.adapter.persistence.exception.PersistenceException;
-
-import lombok.RequiredArgsConstructor;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-
 import java.util.ArrayList;
 import java.util.List;
 
+import com.jcaa.usersmanagement.application.port.in.GetObrasByAnioUseCase.ObraAnioResult;
+import com.jcaa.usersmanagement.application.port.in.GetObrasByArtistaUseCase.ObraArtistaResult;
+import com.jcaa.usersmanagement.application.port.in.GetObrasByGeneroUseCase.ObraGeneroResult;
+import com.jcaa.usersmanagement.application.port.out.GetObrasByAnioPort;
+import com.jcaa.usersmanagement.application.port.out.GetObrasByArtistaPort;
+import com.jcaa.usersmanagement.application.port.out.GetObrasByGeneroPort;
+import com.jcaa.usersmanagement.infrastructure.adapter.persistence.exception.PersistenceException;
+
+import lombok.RequiredArgsConstructor;
+
 @RequiredArgsConstructor
 public final class AlbumMusicalQueryRepositoryMySQL
-        implements GetObrasByArtistaPort, GetObrasByGeneroPort {
+        implements GetObrasByArtistaPort,
+                   GetObrasByGeneroPort,
+                   GetObrasByAnioPort {
 
     // Consulta 1: buscar obras por artista
     private static final String SQL_OBRAS_BY_ARTISTA =
@@ -40,6 +41,16 @@ public final class AlbumMusicalQueryRepositoryMySQL
             + "INNER JOIN obra_genero og ON g.id_genero = og.id_genero "
             + "INNER JOIN obra o ON og.clave_obra = o.clave_obra "
             + "WHERE g.nombre = ? "
+            + "ORDER BY o.nombre";
+
+    // Consulta 3: buscar obras por año de edición
+    private static final String SQL_OBRAS_BY_ANIO =
+            "SELECT e.id_edicion, e.fecha_edicion, "
+            + "o.clave_obra, o.nombre AS obra, "
+            + "e.nombre_compania AS compania_discografica "
+            + "FROM ediciones e "
+            + "INNER JOIN obra o ON e.clave_obra = o.clave_obra "
+            + "WHERE YEAR(e.fecha_edicion) = ? "
             + "ORDER BY o.nombre";
 
     private final Connection connection;
@@ -97,6 +108,39 @@ public final class AlbumMusicalQueryRepositoryMySQL
                                     resultSet.getString("genero"),
                                     resultSet.getString("clave_obra"),
                                     resultSet.getString("obra")
+                            );
+
+                    resultados.add(resultado);
+                }
+            }
+
+            return resultados;
+
+        } catch (final SQLException exception) {
+            throw PersistenceException.becauseFindAllFailed(exception);
+        }
+    }
+
+    // Ejecutar consulta 3
+    @Override
+    public List<ObraAnioResult> getObrasByAnio(final Integer anio) {
+
+        final List<ObraAnioResult> resultados = new ArrayList<>();
+
+        try (final PreparedStatement statement =
+                     connection.prepareStatement(SQL_OBRAS_BY_ANIO)) {
+
+            statement.setInt(1, anio);
+
+            try (final ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    final ObraAnioResult resultado =
+                            new ObraAnioResult(
+                                    resultSet.getInt("id_edicion"),
+                                    resultSet.getDate("fecha_edicion").toLocalDate(),
+                                    resultSet.getString("clave_obra"),
+                                    resultSet.getString("obra"),
+                                    resultSet.getString("compania_discografica")
                             );
 
                     resultados.add(resultado);

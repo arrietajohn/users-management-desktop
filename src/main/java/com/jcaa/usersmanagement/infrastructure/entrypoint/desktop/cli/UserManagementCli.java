@@ -1,20 +1,26 @@
 package com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli;
 
+import java.util.Map;
+import java.util.Optional;
+
 import com.jcaa.usersmanagement.application.port.in.CreateColeccionUseCase;
 import com.jcaa.usersmanagement.application.port.in.DeleteColeccionUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetAllColeccionesUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetColeccionByNumeroUseCase;
-import com.jcaa.usersmanagement.application.port.in.UpdateColeccionUseCase;
-
+import com.jcaa.usersmanagement.application.port.in.GetObrasByAnioUseCase;
 // Consultas del álbum musical
 import com.jcaa.usersmanagement.application.port.in.GetObrasByArtistaUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetObrasByGeneroUseCase;
-
+import com.jcaa.usersmanagement.application.port.in.UpdateColeccionUseCase;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.CreateColeccionHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.CreateUserHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.DeleteColeccionHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.DeleteUserHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindColeccionHandler;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindObrasByAnioHandler;
+// Handlers de las consultas
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindObrasByArtistaHandler;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindObrasByGeneroHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindUserByIdHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.ListColeccionesHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.ListUsersHandler;
@@ -22,11 +28,6 @@ import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.Lo
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.OperationHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.UpdateColeccionHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.UpdateUserHandler;
-
-// Handlers de las consultas
-import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindObrasByArtistaHandler;
-import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindObrasByGeneroHandler;
-
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.ColeccionResponsePrinter;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.ConsoleIO;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.UserResponsePrinter;
@@ -34,10 +35,6 @@ import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.menu.MenuO
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.UserController;
 
 import jakarta.validation.ConstraintViolationException;
-
-import java.util.Map;
-import java.util.Optional;
-
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -64,6 +61,9 @@ public final class UserManagementCli {
 
     // Consulta 2: obras por género
     private final GetObrasByGeneroUseCase getObrasByGeneroUseCase;
+
+    // Consulta 3: obras por año de edición
+    private final GetObrasByAnioUseCase getObrasByAnioUseCase;
 
     private final ConsoleIO console;
 
@@ -172,7 +172,12 @@ public final class UserManagementCli {
                 // Consulta 2: buscar obras por género
                 Map.entry(MenuOption.FIND_OBRAS_BY_GENERO,
                         new FindObrasByGeneroHandler(
-                                getObrasByGeneroUseCase, console))
+                                getObrasByGeneroUseCase, console)),
+
+                // Consulta 3: buscar obras por año de edición
+                Map.entry(MenuOption.FIND_OBRAS_BY_ANIO,
+                        new FindObrasByAnioHandler(
+                                getObrasByAnioUseCase, console))
         );
     }
 

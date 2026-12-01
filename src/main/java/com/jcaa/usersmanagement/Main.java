@@ -1,14 +1,13 @@
-
 package com.jcaa.usersmanagement;
-
-import com.jcaa.usersmanagement.infrastructure.config.DependencyContainer;
-import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.UserManagementCli;
-import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.ConsoleIO;
 
 import java.util.Scanner;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import com.jcaa.usersmanagement.infrastructure.config.DependencyContainer;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.UserManagementCli;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.ConsoleIO;
 
 public final class Main {
 
@@ -37,6 +36,9 @@ public final class Main {
 
                     // Consulta 2: obras por género
                     container.getObrasByGeneroUseCase(),
+
+                    // Consulta 3: obras por año de edición
+                    container.getObrasByAnioUseCase(),
 
                     new ConsoleIO(scanner, System.out))
                     .start();

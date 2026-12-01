@@ -28,6 +28,9 @@ public enum MenuOption {
     // Consulta 2: buscar obras por género musical
     FIND_OBRAS_BY_GENERO(13, "Find works by musical genre"),
 
+    // Consulta 3: buscar obras por año de edición
+    FIND_OBRAS_BY_ANIO(14, "Find works by edition year"),
+
     EXIT(0, "Exit");
 
     private final int number;
