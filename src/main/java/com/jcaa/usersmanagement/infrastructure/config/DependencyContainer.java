@@ -1,51 +1,47 @@
 package com.jcaa.usersmanagement.infrastructure.config;
 
-import com.jcaa.usersmanagement.application.port.in.CreateUserUseCase;
-import com.jcaa.usersmanagement.application.port.in.DeleteUserUseCase;
-import com.jcaa.usersmanagement.application.port.in.GetAllUsersUseCase;
-import com.jcaa.usersmanagement.application.port.in.GetUserByIdUseCase;
-import com.jcaa.usersmanagement.application.port.in.LoginUseCase;
-import com.jcaa.usersmanagement.application.port.in.UpdateUserUseCase;
+import java.sql.Connection;
 
 import com.jcaa.usersmanagement.application.port.in.CreateColeccionUseCase;
-import com.jcaa.usersmanagement.application.port.in.GetColeccionByNumeroUseCase;
-import com.jcaa.usersmanagement.application.port.in.UpdateColeccionUseCase;
+import com.jcaa.usersmanagement.application.port.in.CreateUserUseCase;
 import com.jcaa.usersmanagement.application.port.in.DeleteColeccionUseCase;
+import com.jcaa.usersmanagement.application.port.in.DeleteUserUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetAllColeccionesUseCase;
-
+import com.jcaa.usersmanagement.application.port.in.GetAllUsersUseCase;
+import com.jcaa.usersmanagement.application.port.in.GetColeccionByNumeroUseCase;
+import com.jcaa.usersmanagement.application.port.in.GetObrasByAnioUseCase;
 // Consultas del álbum musical
 import com.jcaa.usersmanagement.application.port.in.GetObrasByArtistaUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetObrasByGeneroUseCase;
-
+import com.jcaa.usersmanagement.application.port.in.GetUserByIdUseCase;
+import com.jcaa.usersmanagement.application.port.in.LoginUseCase;
+import com.jcaa.usersmanagement.application.port.in.UpdateColeccionUseCase;
+import com.jcaa.usersmanagement.application.port.in.UpdateUserUseCase;
+import com.jcaa.usersmanagement.application.service.CreateColeccionService;
 import com.jcaa.usersmanagement.application.service.CreateUserService;
+import com.jcaa.usersmanagement.application.service.DeleteColeccionService;
 import com.jcaa.usersmanagement.application.service.DeleteUserService;
 import com.jcaa.usersmanagement.application.service.EmailNotificationService;
-import com.jcaa.usersmanagement.application.service.GetAllUsersService;
-import com.jcaa.usersmanagement.application.service.GetUserByIdService;
-import com.jcaa.usersmanagement.application.service.LoginService;
-import com.jcaa.usersmanagement.application.service.UpdateUserService;
-
-import com.jcaa.usersmanagement.application.service.CreateColeccionService;
-import com.jcaa.usersmanagement.application.service.GetColeccionByNumeroService;
-import com.jcaa.usersmanagement.application.service.UpdateColeccionService;
-import com.jcaa.usersmanagement.application.service.DeleteColeccionService;
 import com.jcaa.usersmanagement.application.service.GetAllColeccionesService;
-
+import com.jcaa.usersmanagement.application.service.GetAllUsersService;
+import com.jcaa.usersmanagement.application.service.GetColeccionByNumeroService;
+import com.jcaa.usersmanagement.application.service.GetObrasByAnioService;
 // Servicios de las consultas
 import com.jcaa.usersmanagement.application.service.GetObrasByArtistaService;
 import com.jcaa.usersmanagement.application.service.GetObrasByGeneroService;
-
+import com.jcaa.usersmanagement.application.service.GetUserByIdService;
+import com.jcaa.usersmanagement.application.service.LoginService;
+import com.jcaa.usersmanagement.application.service.UpdateColeccionService;
+import com.jcaa.usersmanagement.application.service.UpdateUserService;
 import com.jcaa.usersmanagement.infrastructure.adapter.email.JavaMailEmailSenderAdapter;
 import com.jcaa.usersmanagement.infrastructure.adapter.email.SmtpConfig;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConfig;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConnectionFactory;
-import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.UserRepositoryMySQL;
-import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.ColeccionRepositoryInMemory;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.AlbumMusicalQueryRepositoryMySQL;
-
+import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.ColeccionRepositoryInMemory;
+import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.UserRepositoryMySQL;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.UserController;
 
-import java.sql.Connection;
 import jakarta.validation.Validator;
 
 public final class DependencyContainer {
@@ -76,6 +72,9 @@ public final class DependencyContainer {
     // Consulta 2: obras por género
     private final GetObrasByGeneroUseCase getObrasByGeneroUseCase;
 
+    // Consulta 3: obras por año de edición
+    private final GetObrasByAnioUseCase getObrasByAnioUseCase;
+
     public DependencyContainer() {
         final AppProperties properties = new AppProperties();
 
@@ -95,6 +94,10 @@ public final class DependencyContainer {
         // Configurar consulta 2: obras por género
         this.getObrasByGeneroUseCase =
                 new GetObrasByGeneroService(albumMusicalQueryRepository);
+
+        // Configurar consulta 3: obras por año de edición
+        this.getObrasByAnioUseCase =
+                new GetObrasByAnioService(albumMusicalQueryRepository);
 
         final JavaMailEmailSenderAdapter emailSender =
                 new JavaMailEmailSenderAdapter(buildSmtpConfig(properties));
@@ -190,6 +193,11 @@ public final class DependencyContainer {
     // Acceso al caso de uso de la consulta 2
     public GetObrasByGeneroUseCase getObrasByGeneroUseCase() {
         return getObrasByGeneroUseCase;
+    }
+
+    // Acceso al caso de uso de la consulta 3
+    public GetObrasByAnioUseCase getObrasByAnioUseCase() {
+        return getObrasByAnioUseCase;
     }
 
     private static Connection buildDatabaseConnection(
