@@ -19,6 +19,7 @@ public enum MenuOption {
   CREATE_NINO(9, "Create child"),
   UPDATE_NINO(10, "Update child"),
   DELETE_NINO(11, "Delete child"),
+  REPORTS(12, "CEA reports (queries/export/email)"),
   EXIT(0, "Exit");
 
   private final int number;

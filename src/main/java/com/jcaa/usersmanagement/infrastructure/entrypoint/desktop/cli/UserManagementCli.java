@@ -12,12 +12,15 @@ import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.Lo
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.OperationHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.UpdateUserHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.UpdateNinoHandler;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.report.ReportsMenuHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.ConsoleIO;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.NinoResponsePrinter;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.ReportResponsePrinter;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.UserResponsePrinter;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.menu.MenuOption;
-import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.UserController;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.NinoController;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.ReportController;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.UserController;
 import jakarta.validation.ConstraintViolationException;
 import java.util.Map;
 import java.util.Optional;
@@ -36,13 +39,15 @@ public final class UserManagementCli {
 
   private final UserController userController;
   private final NinoController ninoController;
+  private final ReportController reportController;
   private final ConsoleIO console;
 
   public void start() {
     console.println(BANNER);
     final UserResponsePrinter printer = new UserResponsePrinter(console);
     final NinoResponsePrinter ninoPrinter = new NinoResponsePrinter(console);
-    runLoop(buildHandlers(printer, ninoPrinter));
+    final ReportResponsePrinter reportPrinter = new ReportResponsePrinter(console);
+    runLoop(buildHandlers(printer, ninoPrinter, reportPrinter));
   }
 
   private void runLoop(final Map<MenuOption, OperationHandler> handlers) {
@@ -77,7 +82,7 @@ public final class UserManagementCli {
   }
 
   private Map<MenuOption, OperationHandler> buildHandlers(
-      final UserResponsePrinter printer, final NinoResponsePrinter ninoPrinter) {
+      final UserResponsePrinter printer, final NinoResponsePrinter ninoPrinter, final ReportResponsePrinter reportPrinter) {
     return Map.ofEntries(
         Map.entry(MenuOption.LIST_USERS, new ListUsersHandler(userController, printer)),
         Map.entry(MenuOption.FIND_USER, new FindUserByIdHandler(userController, console, printer)),
@@ -91,7 +96,8 @@ public final class UserManagementCli {
             new FindNinoByIdentityNumberHandler(ninoController, console, ninoPrinter)),
         Map.entry(MenuOption.CREATE_NINO, new CreateNinoHandler(ninoController, console, ninoPrinter)),
         Map.entry(MenuOption.UPDATE_NINO, new UpdateNinoHandler(ninoController, console, ninoPrinter)),
-        Map.entry(MenuOption.DELETE_NINO, new DeleteNinoHandler(ninoController, console)));
+        Map.entry(MenuOption.DELETE_NINO, new DeleteNinoHandler(ninoController, console)),
+        Map.entry(MenuOption.REPORTS, new ReportsMenuHandler(reportController, console, reportPrinter)));
   }
 
   private void printMenu() {

@@ -1,6 +1,7 @@
 package com.jcaa.usersmanagement.infrastructure.config;
 
 import com.jcaa.usersmanagement.application.port.in.CreateUserUseCase;
+import com.jcaa.usersmanagement.application.port.in.report.ExecuteNinoReportUseCase;
 import com.jcaa.usersmanagement.application.port.in.CreateNinoUseCase;
 import com.jcaa.usersmanagement.application.port.in.DeleteUserUseCase;
 import com.jcaa.usersmanagement.application.port.in.DeleteNinoUseCase;
@@ -23,14 +24,25 @@ import com.jcaa.usersmanagement.application.service.GetNinoByIdentityNumberServi
 import com.jcaa.usersmanagement.application.service.LoginService;
 import com.jcaa.usersmanagement.application.service.UpdateUserService;
 import com.jcaa.usersmanagement.application.service.UpdateNinoService;
+import com.jcaa.usersmanagement.application.service.report.ExecuteNinoReportService;
+import com.jcaa.usersmanagement.application.service.report.ReportExportService;
+import com.jcaa.usersmanagement.application.service.report.ReportNotificationService;
+import com.jcaa.usersmanagement.infrastructure.adapter.email.EmailReportNotificationAdapter;
 import com.jcaa.usersmanagement.infrastructure.adapter.email.JavaMailEmailSenderAdapter;
 import com.jcaa.usersmanagement.infrastructure.adapter.email.SmtpConfig;
+import com.jcaa.usersmanagement.infrastructure.adapter.export.CsvReportExporterAdapter;
+import com.jcaa.usersmanagement.infrastructure.adapter.export.JsonReportExporterAdapter;
+import com.jcaa.usersmanagement.infrastructure.adapter.export.PdfReportExporterAdapter;
+import com.jcaa.usersmanagement.infrastructure.adapter.export.XlsxReportExporterAdapter;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConfig;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConnectionFactory;
+import com.jcaa.usersmanagement.infrastructure.adapter.persistence.report.NinoReportQueryMySQLAdapter;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.UserRepositoryMySQL;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.NinoRepositoryMySQL;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.NinoController;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.ReportController;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.UserController;
+import java.util.Map;
 
 import java.sql.Connection;
 import jakarta.validation.Validator;
@@ -52,6 +64,7 @@ public final class DependencyContainer {
 
   private final UserController userController;
   private final NinoController ninoController;
+  private final ReportController reportController;
 
   public DependencyContainer() {
     final AppProperties properties = new AppProperties();
@@ -64,7 +77,6 @@ public final class DependencyContainer {
         new JavaMailEmailSenderAdapter(buildSmtpConfig(properties));
     final EmailNotificationService emailNotification = new EmailNotificationService(emailSender);
 
-    // Construir Validator para las validaciones en la capa de aplicación
     final Validator validator = ValidatorProvider.buildValidator();
 
     final CreateUserUseCase createUserUseCase =
@@ -103,6 +115,17 @@ public final class DependencyContainer {
             getUserByIdUseCase,
             getAllUsersUseCase,
             loginUseCase);
+
+    final NinoReportQueryMySQLAdapter reportQuery = new NinoReportQueryMySQLAdapter(connection);
+    final ExecuteNinoReportUseCase reportUseCase = new ExecuteNinoReportService(reportQuery);
+    final ReportExportService reportExportService = new ReportExportService(Map.of(
+        "csv", new CsvReportExporterAdapter(),
+        "json", new JsonReportExporterAdapter(),
+        "xlsx", new XlsxReportExporterAdapter(),
+        "pdf", new PdfReportExporterAdapter()));
+    final ReportNotificationService reportNotificationService =
+        new ReportNotificationService(new EmailReportNotificationAdapter(emailSender, properties.get(SMTP_FROM_NAME)));
+    this.reportController = new ReportController(reportUseCase, reportExportService, reportNotificationService);
   }
 
   public UserController userController() {
@@ -111,6 +134,10 @@ public final class DependencyContainer {
 
   public NinoController ninoController() {
     return ninoController;
+  }
+
+  public ReportController reportController() {
+    return reportController;
   }
 
   private static Connection buildDatabaseConnection(final AppProperties properties) {
