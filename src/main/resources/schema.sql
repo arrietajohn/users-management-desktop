@@ -1,13 +1,7 @@
 -- =============================================
 -- Script DDL - Gestión de Usuarios y Niños (CEA)
--- Compatible con MySQL 8 / servicios externos
+-- Compatible con PostgreSQL / Supabase
 -- =============================================
-
-CREATE DATABASE IF NOT EXISTS crud_usuarios
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
-
-USE crud_usuarios;
 
 DROP TABLE IF EXISTS seguimientos;
 DROP TABLE IF EXISTS ninos;
@@ -18,11 +12,11 @@ CREATE TABLE users (
     name        VARCHAR(100) NOT NULL,
     email       VARCHAR(150) NOT NULL UNIQUE,
     password    VARCHAR(255) NOT NULL,
-    role        ENUM('ADMIN', 'MEMBER', 'REVIEWER') NOT NULL,
-    status      ENUM('ACTIVE', 'INACTIVE', 'PENDING', 'BLOCKED') NOT NULL DEFAULT 'PENDING',
-    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    role        VARCHAR(20)  NOT NULL CHECK (role IN ('ADMIN', 'MEMBER', 'REVIEWER')),
+    status      VARCHAR(20)  NOT NULL DEFAULT 'PENDING' CHECK (status IN ('ACTIVE', 'INACTIVE', 'PENDING', 'BLOCKED')),
+    created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 
 CREATE TABLE ninos (
     identity_number   VARCHAR(15)  NOT NULL PRIMARY KEY,
@@ -31,21 +25,38 @@ CREATE TABLE ninos (
     birth_date        DATE         NOT NULL,
     admission_date    DATE         NOT NULL,
     discharge_date    DATE         NULL,
-    created_at        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    created_at        TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at        TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 
 CREATE TABLE seguimientos (
-    id              INT AUTO_INCREMENT PRIMARY KEY,
-    nino_identity   VARCHAR(15)  NOT NULL,
-    seguimiento_date DATE        NOT NULL,
-    professional    VARCHAR(100) NOT NULL,
-    notes           VARCHAR(255) NOT NULL,
-    status          ENUM('PENDIENTE', 'EN_PROCESO', 'CERRADO') NOT NULL DEFAULT 'PENDIENTE',
-    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id               SERIAL       PRIMARY KEY,
+    nino_identity    VARCHAR(15)  NOT NULL,
+    seguimiento_date DATE         NOT NULL,
+    professional     VARCHAR(100) NOT NULL,
+    notes            VARCHAR(255) NOT NULL,
+    status           VARCHAR(20)  NOT NULL DEFAULT 'PENDIENTE' CHECK (status IN ('PENDIENTE', 'EN_PROCESO', 'CERRADO')),
+    created_at       TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_seguimientos_nino
         FOREIGN KEY (nino_identity) REFERENCES ninos(identity_number)
         ON DELETE CASCADE
         ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+);
 
+CREATE OR REPLACE FUNCTION set_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = CURRENT_TIMESTAMP;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_users_updated_at
+    BEFORE UPDATE ON users
+    FOR EACH ROW
+    EXECUTE FUNCTION set_updated_at();
+
+CREATE TRIGGER trg_ninos_updated_at
+    BEFORE UPDATE ON ninos
+    FOR EACH ROW
+    EXECUTE FUNCTION set_updated_at();

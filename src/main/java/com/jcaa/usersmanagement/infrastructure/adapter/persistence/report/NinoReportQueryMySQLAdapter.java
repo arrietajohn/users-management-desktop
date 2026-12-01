@@ -66,10 +66,10 @@ public final class NinoReportQueryMySQLAdapter implements NinoReportQueryPort {
 
   @Override
   public ReportResult admissionSummaryByYear() {
-    final String sql = "SELECT YEAR(admission_date) AS anio, COUNT(*) AS total_ingresos, " +
+    final String sql = "SELECT EXTRACT(YEAR FROM admission_date)::INT AS anio, COUNT(*) AS total_ingresos, " +
         "SUM(CASE WHEN discharge_date IS NULL THEN 1 ELSE 0 END) AS activos, " +
         "SUM(CASE WHEN discharge_date IS NOT NULL THEN 1 ELSE 0 END) AS egresados " +
-        "FROM ninos GROUP BY YEAR(admission_date) ORDER BY anio DESC";
+        "FROM ninos GROUP BY EXTRACT(YEAR FROM admission_date)::INT ORDER BY anio DESC";
     final List<ReportColumn> cols = List.of(
         c("anio","Year"), c("total_ingresos","Admissions"), c("activos","Active"), c("egresados","Discharged"));
     return run("Q5", "Resumen de admisiones por año", sql, cols, ps -> {});
