@@ -7,6 +7,7 @@ import com.jcaa.usersmanagement.application.port.in.CreateColeccionUseCase;
 import com.jcaa.usersmanagement.application.port.in.DeleteColeccionUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetAllColeccionesUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetColeccionByNumeroUseCase;
+import com.jcaa.usersmanagement.application.port.in.GetDetalleColeccionUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetObrasByAnioUseCase;
 // Consultas del álbum musical
 import com.jcaa.usersmanagement.application.port.in.GetObrasByArtistaUseCase;
@@ -17,8 +18,8 @@ import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.Cr
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.DeleteColeccionHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.DeleteUserHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindColeccionHandler;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindDetalleColeccionHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindObrasByAnioHandler;
-// Handlers de las consultas
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindObrasByArtistaHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindObrasByGeneroHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.FindUserByIdHandler;
@@ -64,6 +65,9 @@ public final class UserManagementCli {
 
     // Consulta 3: obras por año de edición
     private final GetObrasByAnioUseCase getObrasByAnioUseCase;
+
+    // Consulta 4: detalles de una colección
+    private final GetDetalleColeccionUseCase getDetalleColeccionUseCase;
 
     private final ConsoleIO console;
 
@@ -177,7 +181,12 @@ public final class UserManagementCli {
                 // Consulta 3: buscar obras por año de edición
                 Map.entry(MenuOption.FIND_OBRAS_BY_ANIO,
                         new FindObrasByAnioHandler(
-                                getObrasByAnioUseCase, console))
+                                getObrasByAnioUseCase, console)),
+
+                // Consulta 4: consultar detalles de una colección
+                Map.entry(MenuOption.FIND_DETALLE_COLECCION,
+                        new FindDetalleColeccionHandler(
+                                getDetalleColeccionUseCase, console))
         );
     }
 

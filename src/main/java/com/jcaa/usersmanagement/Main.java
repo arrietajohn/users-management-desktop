@@ -40,6 +40,9 @@ public final class Main {
                     // Consulta 3: obras por año de edición
                     container.getObrasByAnioUseCase(),
 
+                    // Consulta 4: detalles de una colección
+                    container.getDetalleColeccionUseCase(),
+
                     new ConsoleIO(scanner, System.out))
                     .start();
         }

@@ -9,6 +9,7 @@ import com.jcaa.usersmanagement.application.port.in.DeleteUserUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetAllColeccionesUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetAllUsersUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetColeccionByNumeroUseCase;
+import com.jcaa.usersmanagement.application.port.in.GetDetalleColeccionUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetObrasByAnioUseCase;
 // Consultas del álbum musical
 import com.jcaa.usersmanagement.application.port.in.GetObrasByArtistaUseCase;
@@ -25,6 +26,7 @@ import com.jcaa.usersmanagement.application.service.EmailNotificationService;
 import com.jcaa.usersmanagement.application.service.GetAllColeccionesService;
 import com.jcaa.usersmanagement.application.service.GetAllUsersService;
 import com.jcaa.usersmanagement.application.service.GetColeccionByNumeroService;
+import com.jcaa.usersmanagement.application.service.GetDetalleColeccionService;
 import com.jcaa.usersmanagement.application.service.GetObrasByAnioService;
 // Servicios de las consultas
 import com.jcaa.usersmanagement.application.service.GetObrasByArtistaService;
@@ -75,6 +77,9 @@ public final class DependencyContainer {
     // Consulta 3: obras por año de edición
     private final GetObrasByAnioUseCase getObrasByAnioUseCase;
 
+    // Consulta 4: detalles y precio total de una colección
+    private final GetDetalleColeccionUseCase getDetalleColeccionUseCase;
+
     public DependencyContainer() {
         final AppProperties properties = new AppProperties();
 
@@ -98,6 +103,10 @@ public final class DependencyContainer {
         // Configurar consulta 3: obras por año de edición
         this.getObrasByAnioUseCase =
                 new GetObrasByAnioService(albumMusicalQueryRepository);
+
+        // Configurar consulta 4: detalles de una colección
+        this.getDetalleColeccionUseCase =
+                new GetDetalleColeccionService(albumMusicalQueryRepository);
 
         final JavaMailEmailSenderAdapter emailSender =
                 new JavaMailEmailSenderAdapter(buildSmtpConfig(properties));
@@ -200,6 +209,11 @@ public final class DependencyContainer {
         return getObrasByAnioUseCase;
     }
 
+    // Acceso al caso de uso de la consulta 4
+    public GetDetalleColeccionUseCase getDetalleColeccionUseCase() {
+        return getDetalleColeccionUseCase;
+    }
+
     private static Connection buildDatabaseConnection(
             final AppProperties properties) {
 
@@ -217,7 +231,7 @@ public final class DependencyContainer {
     private static SmtpConfig buildSmtpConfig(final AppProperties properties) {
         return new SmtpConfig(
                 properties.get(SMTP_HOST),
-                properties.getInt(SMTP_PORT),
+                properties.getIntEnvOrProperty("SMTP_PORT", SMTP_PORT),
                 properties.get(SMTP_USER),
                 properties.get(SMTP_PASSWORD),
                 properties.get(SMTP_FROM),
