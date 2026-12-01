@@ -31,6 +31,9 @@ public enum MenuOption {
     // Consulta 3: buscar obras por año de edición
     FIND_OBRAS_BY_ANIO(14, "Find works by edition year"),
 
+    // Consulta 4: consultar detalles de una colección
+    FIND_DETALLE_COLECCION(15, "Find collection details"),
+
     EXIT(0, "Exit");
 
     private final int number;

@@ -240,3 +240,80 @@ proyecto:
 
 La consulta se encuentra integrada en el menú principal como opción
 número 14.
+
+
+------------------------------------------------------------------------
+
+### Consulta 4. Consultar los detalles de una colección, los CD que la componen y su precio total
+
+**Descripción:**
+
+Permite consultar la información de una colección específica, mostrando su número, el promotor, los CD que la componen, las obras asociadas a cada CD y el precio individual de cada uno. También calcula el precio total de la colección.
+
+**Objetivo:**
+
+Obtener el detalle de los CD que pertenecen a una colección y conocer el valor total de todos sus CD.
+
+**Tablas relacionadas:**
+
+- `colecciones`: contiene la información de las colecciones, como su número y promotor.
+- `compuesta_por`: relaciona las colecciones con los CD que las integran.
+- `cds`: contiene la información de cada CD, incluyendo su precio de venta.
+- `obra`: contiene los nombres de las obras musicales asociadas a los CD.
+
+**Parámetro de búsqueda:**
+
+- `numeroColeccion`: número de la colección que se desea consultar.
+
+**Consulta SQL:**
+
+```sql
+SELECT
+    c.numero_coleccion,
+    c.promotor,
+    cd.numero_cd,
+    o.nombre AS obra,
+    cd.pvp AS precio_cd,
+    SUM(cd.pvp) OVER (
+        PARTITION BY c.numero_coleccion
+    ) AS precio_total_coleccion
+FROM colecciones c
+INNER JOIN compuesta_por cp
+    ON c.numero_coleccion = cp.clave_coleccion
+INNER JOIN cds cd
+    ON cp.clave_cd = cd.numero_cd
+INNER JOIN obra o
+    ON cd.clave_obra = o.clave_obra
+WHERE c.numero_coleccion = ?
+ORDER BY cd.numero_cd;
+```
+
+El signo `?` representa el número de colección que se envía como parámetro mediante `PreparedStatement`. La función de ventana `SUM() OVER (PARTITION BY ...)` calcula el precio total de los CD de la colección sin agrupar ni perder el detalle individual de cada CD.
+
+**Ejemplo de ejecución:**
+
+```text
+Ingrese el número de la colección: 201
+```
+
+**Resultado esperado:**
+
+Para la colección 201, el conjunto de datos de prueba devuelve el CD 101, asociado a la obra `Pies Descalzos`, con un precio de 35000. El precio total de la colección es 35000.
+
+| Número de colección | Promotor | Número de CD | Obra | Precio del CD | Precio total |
+|---:|---|---:|---|---:|---:|
+| 201 | Según registro de la colección | 101 | Pies Descalzos | 35000 | 35000 |
+
+Los valores mostrados corresponden a los registros de prueba disponibles en la base de datos de Aiven.
+
+**Implementación:**
+
+La consulta se desarrolla siguiendo la arquitectura hexagonal del proyecto:
+
+- `GetDetalleColeccionUseCase`: define el caso de uso y el resultado que se devuelve.
+- `GetDetalleColeccionPort`: define el puerto de salida para consultar el detalle de la colección.
+- `GetDetalleColeccionService`: implementa la lógica del caso de uso.
+- `AlbumMusicalQueryRepositoryMySQL`: ejecuta la consulta SQL mediante JDBC y `PreparedStatement`.
+- `FindDetalleColeccionHandler`: solicita el número de colección y presenta los resultados en la interfaz de consola.
+
+La consulta se encuentra integrada en el menú principal como opción número 15.
