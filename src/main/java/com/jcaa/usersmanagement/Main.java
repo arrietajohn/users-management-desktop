@@ -46,6 +46,9 @@ public final class Main {
                     // Consulta 5: cantidad total de existencias
                     container.getTotalExistenciasUseCase(),
 
+                    // Servicio de exportación de reportes
+                    container.exportReportService(),
+
                     new ConsoleIO(scanner, System.out))
                     .start();
         }
