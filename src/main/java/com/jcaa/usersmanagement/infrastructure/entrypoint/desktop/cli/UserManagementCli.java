@@ -13,6 +13,7 @@ import com.jcaa.usersmanagement.application.port.in.GetObrasByArtistaUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetObrasByGeneroUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetTotalExistenciasUseCase;
 import com.jcaa.usersmanagement.application.port.in.UpdateColeccionUseCase;
+import com.jcaa.usersmanagement.application.service.ExportReportService;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.CreateColeccionHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.CreateUserHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.DeleteColeccionHandler;
@@ -32,6 +33,7 @@ import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.Up
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.UpdateUserHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.ColeccionResponsePrinter;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.ConsoleIO;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.ReportExportPrompt;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.UserResponsePrinter;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.menu.MenuOption;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.UserController;
@@ -73,6 +75,9 @@ public final class UserManagementCli {
     // Consulta 5: cantidad total de CD y colecciones
     private final GetTotalExistenciasUseCase getTotalExistenciasUseCase;
 
+    // Servicio de exportación de reportes
+    private final ExportReportService exportReportService;
+
     private final ConsoleIO console;
 
     public void start() {
@@ -84,7 +89,14 @@ public final class UserManagementCli {
         final ColeccionResponsePrinter coleccionPrinter =
                 new ColeccionResponsePrinter(console);
 
-        runLoop(buildHandlers(userPrinter, coleccionPrinter));
+        // Componente compartido para exportar los resultados
+        final ReportExportPrompt reportExportPrompt =
+                new ReportExportPrompt(console, exportReportService);
+
+        runLoop(buildHandlers(
+                userPrinter,
+                coleccionPrinter,
+                reportExportPrompt));
     }
 
     private void runLoop(final Map<MenuOption, OperationHandler> handlers) {
@@ -131,7 +143,8 @@ public final class UserManagementCli {
 
     private Map<MenuOption, OperationHandler> buildHandlers(
             final UserResponsePrinter userPrinter,
-            final ColeccionResponsePrinter coleccionPrinter) {
+            final ColeccionResponsePrinter coleccionPrinter,
+            final ReportExportPrompt reportExportPrompt) {
 
         return Map.ofEntries(
                 Map.entry(MenuOption.LIST_USERS,
@@ -175,27 +188,37 @@ public final class UserManagementCli {
                 // Consulta 1: buscar obras por artista
                 Map.entry(MenuOption.FIND_OBRAS_BY_ARTISTA,
                         new FindObrasByArtistaHandler(
-                                getObrasByArtistaUseCase, console)),
+                                getObrasByArtistaUseCase,
+                                console,
+                                reportExportPrompt)),
 
                 // Consulta 2: buscar obras por género
                 Map.entry(MenuOption.FIND_OBRAS_BY_GENERO,
                         new FindObrasByGeneroHandler(
-                                getObrasByGeneroUseCase, console)),
+                                getObrasByGeneroUseCase,
+                                console,
+                                reportExportPrompt)),
 
                 // Consulta 3: buscar obras por año de edición
                 Map.entry(MenuOption.FIND_OBRAS_BY_ANIO,
                         new FindObrasByAnioHandler(
-                                getObrasByAnioUseCase, console)),
+                                getObrasByAnioUseCase,
+                                console,
+                                reportExportPrompt)),
 
                 // Consulta 4: consultar detalles de una colección
                 Map.entry(MenuOption.FIND_DETALLE_COLECCION,
                         new FindDetalleColeccionHandler(
-                                getDetalleColeccionUseCase, console)),
+                                getDetalleColeccionUseCase,
+                                console,
+                                reportExportPrompt)),
 
                 // Consulta 5: consultar cantidad total de existencias
                 Map.entry(MenuOption.FIND_TOTAL_EXISTENCIAS,
                         new FindTotalExistenciasHandler(
-                                getTotalExistenciasUseCase, console))
+                                getTotalExistenciasUseCase,
+                                console,
+                                reportExportPrompt))
         );
     }
 

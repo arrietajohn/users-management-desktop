@@ -1,6 +1,7 @@
 package com.jcaa.usersmanagement.infrastructure.config;
 
 import java.sql.Connection;
+import java.util.List;
 
 import com.jcaa.usersmanagement.application.port.in.CreateColeccionUseCase;
 import com.jcaa.usersmanagement.application.port.in.CreateUserUseCase;
@@ -18,11 +19,13 @@ import com.jcaa.usersmanagement.application.port.in.GetUserByIdUseCase;
 import com.jcaa.usersmanagement.application.port.in.LoginUseCase;
 import com.jcaa.usersmanagement.application.port.in.UpdateColeccionUseCase;
 import com.jcaa.usersmanagement.application.port.in.UpdateUserUseCase;
+import com.jcaa.usersmanagement.application.port.out.ReportExporterPort;
 import com.jcaa.usersmanagement.application.service.CreateColeccionService;
 import com.jcaa.usersmanagement.application.service.CreateUserService;
 import com.jcaa.usersmanagement.application.service.DeleteColeccionService;
 import com.jcaa.usersmanagement.application.service.DeleteUserService;
 import com.jcaa.usersmanagement.application.service.EmailNotificationService;
+import com.jcaa.usersmanagement.application.service.ExportReportService;
 import com.jcaa.usersmanagement.application.service.GetAllColeccionesService;
 import com.jcaa.usersmanagement.application.service.GetAllUsersService;
 import com.jcaa.usersmanagement.application.service.GetColeccionByNumeroService;
@@ -37,6 +40,9 @@ import com.jcaa.usersmanagement.application.service.UpdateColeccionService;
 import com.jcaa.usersmanagement.application.service.UpdateUserService;
 import com.jcaa.usersmanagement.infrastructure.adapter.email.JavaMailEmailSenderAdapter;
 import com.jcaa.usersmanagement.infrastructure.adapter.email.SmtpConfig;
+import com.jcaa.usersmanagement.infrastructure.adapter.export.ExcelReportExporterAdapter;
+import com.jcaa.usersmanagement.infrastructure.adapter.export.JsonReportExporterAdapter;
+import com.jcaa.usersmanagement.infrastructure.adapter.export.PdfReportExporterAdapter;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConfig;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConnectionFactory;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.AlbumMusicalQueryRepositoryMySQL;
@@ -83,6 +89,9 @@ public final class DependencyContainer {
     // Consulta 5: cantidad total de CD y colecciones
     private final GetTotalExistenciasUseCase getTotalExistenciasUseCase;
 
+    // Servicio de exportación de reportes
+    private final ExportReportService exportReportService;
+
     public DependencyContainer() {
         final AppProperties properties = new AppProperties();
 
@@ -114,6 +123,16 @@ public final class DependencyContainer {
         // Configurar consulta 5: cantidad total de existencias
         this.getTotalExistenciasUseCase =
                 new GetTotalExistenciasService(albumMusicalQueryRepository);
+
+        // Configurar los adaptadores de exportación
+        final List<ReportExporterPort> reportExporters = List.of(
+                new JsonReportExporterAdapter(),
+                new ExcelReportExporterAdapter(),
+                new PdfReportExporterAdapter()
+        );
+
+        // Crear el servicio de exportación con los tres formatos disponibles
+        this.exportReportService = new ExportReportService(reportExporters);
 
         final JavaMailEmailSenderAdapter emailSender =
                 new JavaMailEmailSenderAdapter(buildSmtpConfig(properties));
@@ -224,6 +243,11 @@ public final class DependencyContainer {
     // Acceso al caso de uso de la consulta 5
     public GetTotalExistenciasUseCase getTotalExistenciasUseCase() {
         return getTotalExistenciasUseCase;
+    }
+
+    // Acceso al servicio de exportación de reportes
+    public ExportReportService exportReportService() {
+        return exportReportService;
     }
 
     private static Connection buildDatabaseConnection(
