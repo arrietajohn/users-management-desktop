@@ -21,6 +21,11 @@
     <junit.version>5.11.4</junit.version>
     <mockito.version>5.15.2</mockito.version>
     <jacoco.version>0.8.11</jacoco.version>
+
+    <!-- Bibliotecas para exportación de reportes -->
+    <jackson.version>2.18.3</jackson.version>
+    <poi.version>5.4.1</poi.version>
+    <pdfbox.version>2.0.32</pdfbox.version>
   </properties>
 
   <dependencies>
@@ -73,6 +78,27 @@
       <groupId>org.glassfish.expressly</groupId>
       <artifactId>expressly</artifactId>
       <version>5.0.0</version>
+    </dependency>
+
+    <!-- Jackson: exportación JSON -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>${jackson.version}</version>
+    </dependency>
+
+    <!-- Apache POI: exportación Excel XLSX -->
+    <dependency>
+      <groupId>org.apache.poi</groupId>
+      <artifactId>poi-ooxml</artifactId>
+      <version>${poi.version}</version>
+    </dependency>
+
+    <!-- Apache PDFBox: exportación PDF -->
+    <dependency>
+      <groupId>org.apache.pdfbox</groupId>
+      <artifactId>pdfbox</artifactId>
+      <version>${pdfbox.version}</version>
     </dependency>
 
     <!-- JUnit 5 para pruebas -->
