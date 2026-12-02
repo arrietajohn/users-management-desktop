@@ -19,6 +19,7 @@ import com.jcaa.usersmanagement.application.port.in.GetUserByIdUseCase;
 import com.jcaa.usersmanagement.application.port.in.LoginUseCase;
 import com.jcaa.usersmanagement.application.port.in.UpdateColeccionUseCase;
 import com.jcaa.usersmanagement.application.port.in.UpdateUserUseCase;
+import com.jcaa.usersmanagement.application.port.out.EmailSenderPort;
 import com.jcaa.usersmanagement.application.port.out.ReportExporterPort;
 import com.jcaa.usersmanagement.application.service.CreateColeccionService;
 import com.jcaa.usersmanagement.application.service.CreateUserService;
@@ -36,6 +37,7 @@ import com.jcaa.usersmanagement.application.service.GetObrasByGeneroService;
 import com.jcaa.usersmanagement.application.service.GetTotalExistenciasService;
 import com.jcaa.usersmanagement.application.service.GetUserByIdService;
 import com.jcaa.usersmanagement.application.service.LoginService;
+import com.jcaa.usersmanagement.application.service.ReportNotificationService;
 import com.jcaa.usersmanagement.application.service.UpdateColeccionService;
 import com.jcaa.usersmanagement.application.service.UpdateUserService;
 import com.jcaa.usersmanagement.infrastructure.adapter.email.JavaMailEmailSenderAdapter;
@@ -92,6 +94,9 @@ public final class DependencyContainer {
     // Servicio de exportación de reportes
     private final ExportReportService exportReportService;
 
+    // Servicio de notificación de reportes
+    private final ReportNotificationService reportNotificationService;
+
     public DependencyContainer() {
         final AppProperties properties = new AppProperties();
 
@@ -134,11 +139,16 @@ public final class DependencyContainer {
         // Crear el servicio de exportación con los tres formatos disponibles
         this.exportReportService = new ExportReportService(reportExporters);
 
-        final JavaMailEmailSenderAdapter emailSender =
+        final EmailSenderPort emailSender =
                 new JavaMailEmailSenderAdapter(buildSmtpConfig(properties));
 
+        // Notificaciones existentes para usuarios
         final EmailNotificationService emailNotification =
                 new EmailNotificationService(emailSender);
+
+        // Notificaciones de generación de reportes
+        this.reportNotificationService =
+                new ReportNotificationService(emailSender);
 
         // Construir Validator para las validaciones en la capa de aplicación
         final Validator validator = ValidatorProvider.buildValidator();
@@ -250,6 +260,10 @@ public final class DependencyContainer {
         return exportReportService;
     }
 
+    public ReportNotificationService reportNotificationService() {
+        return reportNotificationService;
+    }
+
     private static Connection buildDatabaseConnection(
             final AppProperties properties) {
 
@@ -266,11 +280,12 @@ public final class DependencyContainer {
 
     private static SmtpConfig buildSmtpConfig(final AppProperties properties) {
         return new SmtpConfig(
-                properties.get(SMTP_HOST),
+                properties.getEnvOrProperty("SMTP_HOST", SMTP_HOST),
                 properties.getIntEnvOrProperty("SMTP_PORT", SMTP_PORT),
-                properties.get(SMTP_USER),
-                properties.get(SMTP_PASSWORD),
-                properties.get(SMTP_FROM),
-                properties.get(SMTP_FROM_NAME));
+                properties.getEnvOrProperty("SMTP_USERNAME", SMTP_USER),
+                properties.getEnvOrProperty("SMTP_PASSWORD", SMTP_PASSWORD),
+                properties.getEnvOrProperty("SMTP_FROM_ADDRESS", SMTP_FROM),
+                properties.getEnvOrProperty("SMTP_FROM_NAME", SMTP_FROM_NAME)
+        );
     }
 }

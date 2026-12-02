@@ -14,6 +14,7 @@ import com.jcaa.usersmanagement.application.port.in.GetObrasByGeneroUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetTotalExistenciasUseCase;
 import com.jcaa.usersmanagement.application.port.in.UpdateColeccionUseCase;
 import com.jcaa.usersmanagement.application.service.ExportReportService;
+import com.jcaa.usersmanagement.application.service.ReportNotificationService;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.CreateColeccionHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.CreateUserHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.DeleteColeccionHandler;
@@ -78,6 +79,9 @@ public final class UserManagementCli {
     // Servicio de exportación de reportes
     private final ExportReportService exportReportService;
 
+    // Servicio de notificación de reportes por correo
+    private final ReportNotificationService reportNotificationService;
+
     private final ConsoleIO console;
 
     public void start() {
@@ -91,13 +95,21 @@ public final class UserManagementCli {
 
         // Componente compartido para exportar los resultados
         final ReportExportPrompt reportExportPrompt =
-                new ReportExportPrompt(console, exportReportService);
+                new ReportExportPrompt(
+                        console,
+                        exportReportService,
+                        reportNotificationService);
+        // Construir los controladores de las opciones del menú
+        final Map<MenuOption, OperationHandler> handlers =
+                buildHandlers(
+                        userPrinter,
+                        coleccionPrinter,
+                        reportExportPrompt);
+        // Iniciar el ciclo principal del menú
+        runLoop(handlers);
+        }
 
-        runLoop(buildHandlers(
-                userPrinter,
-                coleccionPrinter,
-                reportExportPrompt));
-    }
+
 
     private void runLoop(final Map<MenuOption, OperationHandler> handlers) {
         boolean running = true;

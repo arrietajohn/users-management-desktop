@@ -5,6 +5,7 @@ import java.nio.file.Path;
 
 import com.jcaa.usersmanagement.application.model.ReportData;
 import com.jcaa.usersmanagement.application.service.ExportReportService;
+import com.jcaa.usersmanagement.application.service.ReportNotificationService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -13,6 +14,7 @@ public final class ReportExportPrompt {
 
     private final ConsoleIO console;
     private final ExportReportService exportReportService;
+    private final ReportNotificationService reportNotificationService;
 
     public void exportIfRequested(final ReportData reportData) {
 
@@ -36,8 +38,10 @@ public final class ReportExportPrompt {
         final Path outputPath = buildOutputPath(
                 requestedPath, extension);
 
+        final Path exportedFile;
+
         try {
-            final Path exportedFile = exportReportService.execute(
+            exportedFile = exportReportService.execute(
                     reportData,
                     format,
                     outputPath
@@ -50,6 +54,48 @@ public final class ReportExportPrompt {
         } catch (final IOException exception) {
             console.println(
                     "No fue posible generar el archivo: "
+                            + exception.getMessage()
+            );
+            return;
+        }
+
+        notifyByEmail(reportData, format);
+    }
+
+    private void notifyByEmail(
+            final ReportData reportData,
+            final String format) {
+
+        console.println("\n¿Desea enviar una notificación por correo?");
+        final String answer =
+                console.readOptional("Ingrese S para sí o N para no: ");
+
+        if (!answer.equalsIgnoreCase("S")
+                && !answer.equalsIgnoreCase("SI")) {
+            console.println("No se enviará ninguna notificación.");
+            return;
+        }
+
+        final String destinationName =
+                console.readRequired("Nombre del destinatario: ");
+
+        final String destinationEmail =
+                console.readRequired("Correo electrónico de destino: ");
+
+        try {
+            reportNotificationService.sendNotification(
+                    destinationEmail,
+                    destinationName,
+                    reportData,
+                    format
+            );
+
+            console.println("Notificación enviada correctamente.");
+
+        } catch (final RuntimeException exception) {
+            console.println(
+                    "El reporte se exportó correctamente, "
+                            + "pero no fue posible enviar el correo: "
                             + exception.getMessage()
             );
         }

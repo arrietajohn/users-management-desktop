@@ -386,3 +386,163 @@ La consulta se desarrolla siguiendo la arquitectura hexagonal del proyecto:
 - `FindTotalExistenciasHandler`: solicita la ejecución del caso de uso y presenta las cantidades en la interfaz de consola.
 
 La consulta se encuentra integrada en el menú principal como opción número 16.
+
+------------------------------------------------------------------------
+
+## Exportación de reportes
+
+La aplicación permite exportar los resultados de cualquiera de las cinco
+consultas del proyecto Álbum Musical. Después de ejecutar una consulta, la
+interfaz de consola pregunta si se desea generar un archivo con los
+resultados.
+
+Los formatos disponibles son:
+
+- **JSON (`.json`)**: almacena los datos en una estructura JSON.
+- **Excel (`.xlsx`)**: organiza los resultados en una hoja de cálculo.
+- **PDF (`.pdf`)**: genera un documento con los resultados de la consulta.
+
+La exportación se implementa mediante el patrón **Strategy**. Para ello,
+se utiliza el contrato `ReportExporterPort`, que define la operación común
+de exportación. Cada formato cuenta con su propio adaptador:
+
+- `JsonReportExporterAdapter`
+- `ExcelReportExporterAdapter`
+- `PdfReportExporterAdapter`
+
+El servicio `ExportReportService` recibe los exportadores disponibles y
+selecciona el que corresponde al formato elegido. Los datos del reporte se
+representan mediante `ReportData`, que contiene el título, los encabezados
+y las filas del resultado.
+
+**Flujo general:** el handler ejecuta el caso de uso y obtiene los
+resultados; después se construye el objeto `ReportData`; finalmente,
+`ReportExportPrompt` pregunta si se desea exportar y solicita el formato y
+la ruta donde se guardará el archivo.
+
+## Notificaciones de reportes por correo electrónico
+
+Después de exportar un reporte, la aplicación ofrece la opción de enviar
+una notificación por correo electrónico. El usuario puede indicar el
+nombre y la dirección de correo del destinatario.
+
+El correo informa los siguientes datos:
+
+- Nombre de la consulta ejecutada.
+- Fecha y hora de generación del reporte.
+- Formato de exportación seleccionado.
+- Cantidad de registros incluidos en el reporte.
+
+La funcionalidad se implementa con `ReportNotificationService`, que utiliza
+el puerto de salida `EmailSenderPort`. El envío se realiza mediante el
+adaptador `JavaMailEmailSenderAdapter`, configurado para trabajar con un
+proveedor SMTP externo como Brevo.
+
+Si ocurre un error al enviar el correo, la aplicación informa que la
+notificación no pudo enviarse, pero conserva el archivo que ya se exportó.
+De esta manera, el resultado de la exportación se comunica por separado
+del estado del envío del correo.
+
+## Configuración del proyecto
+
+### Requisitos
+
+- Java JDK 17.
+- Apache Maven.
+- Acceso a la base de datos MySQL remota de Aiven.
+- Una cuenta de un proveedor SMTP, por ejemplo Brevo, con un remitente
+  verificado y credenciales SMTP habilitadas.
+
+### Variables de entorno para la base de datos
+
+La conexión a Aiven se configura mediante estas variables:
+
+| Variable | Descripción |
+|---|---|
+| `DB_HOST` | Host del servicio MySQL de Aiven. |
+| `DB_PORT` | Puerto del servicio MySQL. |
+| `DB_NAME` | Nombre de la base de datos. |
+| `DB_USERNAME` | Usuario de conexión. |
+| `DB_PASSWORD` | Contraseña de la base de datos. |
+
+### Variables de entorno para el correo
+
+La configuración SMTP se realiza mediante las siguientes variables:
+
+| Variable | Descripción |
+|---|---|
+| `SMTP_HOST` | Servidor SMTP del proveedor. Para Brevo: `smtp-relay.brevo.com`. |
+| `SMTP_PORT` | Puerto SMTP. Para conexión con STARTTLS: `587`. |
+| `SMTP_USERNAME` | Login SMTP proporcionado por Brevo. |
+| `SMTP_PASSWORD` | Clave SMTP generada en Brevo. No es la contraseña de acceso a la cuenta ni la clave API. |
+| `SMTP_FROM_ADDRESS` | Dirección de correo verificada que aparecerá como remitente. |
+| `SMTP_FROM_NAME` | Nombre que se mostrará como remitente. |
+
+**Seguridad:** las credenciales deben configurarse como variables de
+en entorno en el equipo donde se ejecuta la aplicación. No se deben escribir
+contraseñas reales en `application.properties`, en el código fuente ni en
+los archivos que se suben al repositorio. El archivo de propiedades del
+proyecto contiene valores de referencia y no debe contener credenciales
+personales.
+
+### Ejemplo de configuración en Windows PowerShell
+
+Los siguientes comandos muestran cómo establecer las variables en la
+sesión actual de PowerShell. Reemplaza los valores de ejemplo por los
+datos de tu propio servicio y no compartas las contraseñas.
+
+```powershell
+$env:DB_HOST = "HOST_DE_AIVEN"
+$env:DB_PORT = "PUERTO_DE_AIVEN"
+$env:DB_NAME = "NOMBRE_BASE_DATOS"
+$env:DB_USERNAME = "USUARIO_AIVEN"
+$secure = Read-Host "Contraseña de Aiven" -AsSecureString
+$env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
+
+$env:SMTP_HOST = "smtp-relay.brevo.com"
+$env:SMTP_PORT = "587"
+$env:SMTP_USERNAME = "LOGIN_SMTP_DE_BREVO"
+$secure = Read-Host "Clave SMTP de Brevo" -AsSecureString
+$env:SMTP_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
+$env:SMTP_FROM_ADDRESS = "REMITENTE_VERIFICADO"
+$env:SMTP_FROM_NAME = "Notificaciones de Reportes"
+```
+
+Estas variables permanecen disponibles en esa ventana de PowerShell.
+Si se abre otra terminal, deben configurarse nuevamente o establecerse
+mediante el mecanismo seguro de variables de entorno del sistema.
+
+## Ejecución de la aplicación
+
+Desde la carpeta raíz del proyecto, se puede compilar con Maven:
+
+```powershell
+mvn clean compile
+```
+
+Para iniciar la aplicación desde Maven:
+
+```powershell
+mvn exec:java
+```
+
+La aplicación presenta el menú de consola. Desde allí se pueden ejecutar
+las operaciones existentes de gestión de usuarios y las cinco consultas
+del proyecto Álbum Musical. Al finalizar una consulta, se puede elegir si
+se desea exportar el resultado y, posteriormente, si se quiere enviar la
+notificación por correo.
+
+## Scripts y modelo de datos
+
+En la raíz del repositorio se incluyen los scripts SQL utilizados para
+crear la estructura de la base de datos y cargar los datos de prueba:
+
+- `Script_album_musical_mysql.sql`: contiene las instrucciones DDL para
+definir la estructura de la base de datos.
+- `inserciones_album_musical_aiven.sql`: contiene las instrucciones DML
+para insertar los registros de prueba en Aiven.
+
+El DER y el modelo relacional deben mantenerse coherentes con las tablas,
+relaciones y consultas implementadas. Consulta los archivos de diagramas
+incluidos en el repositorio para revisar el diseño de la base de datos.
+

@@ -49,6 +49,9 @@ public final class Main {
                     // Servicio de exportación de reportes
                     container.exportReportService(),
 
+                    // Servicio de notificación de reportes por correo
+                    container.reportNotificationService(),
+
                     new ConsoleIO(scanner, System.out))
                     .start();
         }

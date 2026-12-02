@@ -40,8 +40,16 @@ public final class JavaMailEmailSenderAdapter implements EmailSenderPort {
       Transport.send(message);
       log.log(Level.INFO, SENDER_EMAIL_LOG, destination.getDestinationEmail());
     } catch (final MessagingException | UnsupportedEncodingException exception) {
+      log.log(
+          Level.SEVERE,
+          "Error detallado al enviar el correo electrónico",
+          exception
+      );
+
       throw EmailSenderException.becauseSmtpFailed(
-          destination.getDestinationEmail(), exception.getMessage());
+          destination.getDestinationEmail(),
+          exception.getMessage()
+      );
     }
   }
 
@@ -72,10 +80,28 @@ public final class JavaMailEmailSenderAdapter implements EmailSenderPort {
 
   private static Properties buildSmtpProperties(final SmtpConfig config) {
     final Properties properties = new Properties();
+
     properties.put(MAIL_SMTP_HOST, config.host());
     properties.put(MAIL_SMTP_PORT, String.valueOf(config.port()));
+
+    // Autenticación SMTP
     properties.put(MAIL_SMTP_AUTH, "true");
+
+    // Seguridad STARTTLS para el puerto 587
     properties.put(MAIL_SMTP_STARTTLS, "true");
+    properties.put("mail.smtp.starttls.required", "true");
+
+    // Utilizar TLS 1.2
+    properties.put("mail.smtp.ssl.protocols", "TLSv1.2");
+
+    // Verificar la identidad del servidor
+    properties.put("mail.smtp.ssl.checkserveridentity", "true");
+
+    // Tiempos máximos de conexión y respuesta
+    properties.put("mail.smtp.connectiontimeout", "10000");
+    properties.put("mail.smtp.timeout", "10000");
+    properties.put("mail.smtp.writetimeout", "10000");
+
     return properties;
   }
 }
