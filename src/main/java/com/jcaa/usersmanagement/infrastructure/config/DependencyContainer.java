@@ -11,6 +11,17 @@ import com.jcaa.usersmanagement.application.port.in.GetUserByIdUseCase;
 import com.jcaa.usersmanagement.application.port.in.LoginUseCase;
 import com.jcaa.usersmanagement.application.port.in.UpdateClientUseCase;
 import com.jcaa.usersmanagement.application.port.in.UpdateUserUseCase;
+import com.jcaa.usersmanagement.application.port.out.DeleteClientPort;
+import com.jcaa.usersmanagement.application.port.out.DeleteUserPort;
+import com.jcaa.usersmanagement.application.port.out.GetAllClientsPort;
+import com.jcaa.usersmanagement.application.port.out.GetAllUsersPort;
+import com.jcaa.usersmanagement.application.port.out.GetClientByCodePort;
+import com.jcaa.usersmanagement.application.port.out.GetUserByEmailPort;
+import com.jcaa.usersmanagement.application.port.out.GetUserByIdPort;
+import com.jcaa.usersmanagement.application.port.out.SaveClientPort;
+import com.jcaa.usersmanagement.application.port.out.SaveUserPort;
+import com.jcaa.usersmanagement.application.port.out.UpdateClientPort;
+import com.jcaa.usersmanagement.application.port.out.UpdateUserPort;
 import com.jcaa.usersmanagement.application.service.CreateClientService;
 import com.jcaa.usersmanagement.application.service.CreateUserService;
 import com.jcaa.usersmanagement.application.service.DeleteClientService;
@@ -27,7 +38,10 @@ import com.jcaa.usersmanagement.infrastructure.adapter.email.JavaMailEmailSender
 import com.jcaa.usersmanagement.infrastructure.adapter.email.SmtpConfig;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConfig;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConnectionFactory;
+import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseEngine;
+import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.ClientRepositoryPostgreSql;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.ClientRepositorySqlServer;
+import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.UserRepositoryPostgreSql;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.UserRepositorySqlServer;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.ClientController;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.UserController;
@@ -37,6 +51,7 @@ import jakarta.validation.Validator;
 
 public final class DependencyContainer {
 
+  private static final String DB_ENGINE = "db.engine";
   private static final String DB_HOST = "db.host";
   private static final String DB_PORT = "db.port";
   private static final String DB_NAME = "db.name";
@@ -56,8 +71,8 @@ public final class DependencyContainer {
   public DependencyContainer() {
     final AppProperties properties = new AppProperties();
 
-    final Connection connection = buildDatabaseConnection(properties);
-    final UserRepositorySqlServer userRepository = new UserRepositorySqlServer(connection);
+    final DatabaseEngine engine = DatabaseEngine.fromString(properties.get(DB_ENGINE));
+    final Connection connection = buildDatabaseConnection(engine, properties);
 
     final JavaMailEmailSenderAdapter emailSender =
         new JavaMailEmailSenderAdapter(buildSmtpConfig(properties));
@@ -66,26 +81,20 @@ public final class DependencyContainer {
     // Construir Validator para las validaciones en la capa de aplicación
     final Validator validator = ValidatorProvider.buildValidator();
 
-    final CreateUserUseCase createUserUseCase =
-        new CreateUserService(userRepository, userRepository, emailNotification, validator);
-    final UpdateUserUseCase updateUserUseCase =
-        new UpdateUserService(userRepository, userRepository, userRepository, emailNotification, validator);
-    final DeleteUserUseCase deleteUserUseCase =
-        new DeleteUserService(userRepository, userRepository, validator);
-    final GetUserByIdUseCase getUserByIdUseCase = new GetUserByIdService(userRepository, validator);
-    final GetAllUsersUseCase getAllUsersUseCase = new GetAllUsersService(userRepository);
-    final LoginUseCase loginUseCase = new LoginService(userRepository, validator);
-
-    this.userController =
-        new UserController(
-            createUserUseCase,
-            updateUserUseCase,
-            deleteUserUseCase,
-            getUserByIdUseCase,
-            getAllUsersUseCase,
-            loginUseCase);
-
-    this.clientController = buildClientController(connection, validator);
+    // El motor elegido en db.engine decide que adaptadores de salida se conectan a los puertos.
+    if (engine == DatabaseEngine.POSTGRESQL) {
+      this.userController =
+          buildUserController(
+              new UserRepositoryPostgreSql(connection), emailNotification, validator);
+      this.clientController =
+          buildClientController(new ClientRepositoryPostgreSql(connection), validator);
+    } else {
+      this.userController =
+          buildUserController(
+              new UserRepositorySqlServer(connection), emailNotification, validator);
+      this.clientController =
+          buildClientController(new ClientRepositorySqlServer(connection), validator);
+    }
   }
 
   public UserController userController() {
@@ -96,10 +105,36 @@ public final class DependencyContainer {
     return clientController;
   }
 
-  private static ClientController buildClientController(
-      final Connection connection, final Validator validator) {
-    final ClientRepositorySqlServer clientRepository = new ClientRepositorySqlServer(connection);
+  private static <R extends
+          SaveUserPort & UpdateUserPort & GetUserByIdPort & GetUserByEmailPort & GetAllUsersPort
+              & DeleteUserPort>
+      UserController buildUserController(
+          final R userRepository,
+          final EmailNotificationService emailNotification,
+          final Validator validator) {
+    final CreateUserUseCase createUserUseCase =
+        new CreateUserService(userRepository, userRepository, emailNotification, validator);
+    final UpdateUserUseCase updateUserUseCase =
+        new UpdateUserService(userRepository, userRepository, userRepository, emailNotification, validator);
+    final DeleteUserUseCase deleteUserUseCase =
+        new DeleteUserService(userRepository, userRepository, validator);
+    final GetUserByIdUseCase getUserByIdUseCase = new GetUserByIdService(userRepository, validator);
+    final GetAllUsersUseCase getAllUsersUseCase = new GetAllUsersService(userRepository);
+    final LoginUseCase loginUseCase = new LoginService(userRepository, validator);
 
+    return new UserController(
+        createUserUseCase,
+        updateUserUseCase,
+        deleteUserUseCase,
+        getUserByIdUseCase,
+        getAllUsersUseCase,
+        loginUseCase);
+  }
+
+  private static <R extends
+          SaveClientPort & UpdateClientPort & GetClientByCodePort & GetAllClientsPort
+              & DeleteClientPort>
+      ClientController buildClientController(final R clientRepository, final Validator validator) {
     final CreateClientUseCase createClientUseCase =
         new CreateClientService(clientRepository, clientRepository, validator);
     final UpdateClientUseCase updateClientUseCase =
@@ -118,9 +153,11 @@ public final class DependencyContainer {
         getAllClientsUseCase);
   }
 
-  private static Connection buildDatabaseConnection(final AppProperties properties) {
+  private static Connection buildDatabaseConnection(
+      final DatabaseEngine engine, final AppProperties properties) {
     final DatabaseConfig config =
         new DatabaseConfig(
+            engine,
             properties.get(DB_HOST),
             properties.getInt(DB_PORT),
             properties.get(DB_NAME),
