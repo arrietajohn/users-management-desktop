@@ -1,0 +1,36 @@
+# =====================================================================
+# Plantilla de credenciales locales (NO contiene contrasenas reales)
+#
+# 1. Copie este archivo como "application-local.properties" en la raiz
+#    del proyecto (misma carpeta del pom.xml). Git ignora ese archivo.
+# 2. Reemplace los valores <...> por los reales.
+# 3. Ejecute la aplicacion desde la raiz del proyecto.
+#
+# Cada clave tambien se puede definir como variable de entorno, que tiene
+# prioridad: db.password -> DB_PASSWORD, smtp.username -> SMTP_USERNAME.
+# =====================================================================
+
+# --- Base de datos remota en Supabase (PostgreSQL) ---
+# Datos en Supabase: boton "Connect" > "Session pooler".
+db.engine=postgresql
+db.host=<host del session pooler, ej. aws-0-us-west-2.pooler.supabase.com>
+db.port=5432
+db.name=postgres
+db.username=<usuario del session pooler, ej. postgres.xxxxxxxxxxxx>
+db.password=<contrasena de la base de Supabase>
+
+# --- Alternativa: PostgreSQL local ---
+# db.engine=postgresql
+# db.host=localhost
+# db.port=5432
+# db.name=7502523001_3_MODELOS
+# db.username=7502523001_Jarnedo
+# db.password=<contrasena local>
+
+# --- Correo SMTP (Brevo u otro proveedor) ---
+smtp.host=<servidor SMTP, ej. smtp-relay.brevo.com>
+smtp.port=587
+smtp.username=<usuario SMTP>
+smtp.password=<clave SMTP>
+smtp.from.address=<correo remitente verificado>
+smtp.from.name=Agencia de Castings
