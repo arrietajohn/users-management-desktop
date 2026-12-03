@@ -6,9 +6,14 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.Properties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Tests for AppProperties.
@@ -31,7 +36,13 @@ class AppPropertiesTest {
 
   @BeforeEach
   void setUp() {
-    appProperties = new AppProperties();
+    // Solo el application.properties de pruebas: sin variables de entorno ni archivo local,
+    // para que el resultado no dependa de la maquina donde se ejecuta.
+    appProperties = new AppProperties(classpathStream());
+  }
+
+  private static InputStream classpathStream() {
+    return AppPropertiesTest.class.getClassLoader().getResourceAsStream("application.properties");
   }
 
   // ── constructor — happy path
@@ -39,9 +50,63 @@ class AppPropertiesTest {
   @Test
   @DisplayName("constructor loads application.properties without throwing")
   void shouldLoadPropertiesFileWithoutThrowing() {
-    // Assert (Arrange + Act done in @BeforeEach)
     assertNotNull(
-        appProperties, "constructor must not throw when the file exists in the classpath");
+        new AppProperties(), "constructor must not throw when the file exists in the classpath");
+  }
+
+  // ── orden de resolucion: variable de entorno > archivo local > application.properties
+
+  @Test
+  @DisplayName("get() prefers the environment variable over the local file and the classpath")
+  void shouldPreferEnvironmentVariable() {
+    final Properties local = new Properties();
+    local.setProperty("db.password", "local-secret");
+
+    final AppProperties loaded =
+        new AppProperties(classpathStream(), local, Map.of("DB_PASSWORD", "env-secret"));
+
+    assertEquals("env-secret", loaded.get("db.password"));
+  }
+
+  @Test
+  @DisplayName("get() uses the local file when there is no environment variable")
+  void shouldUseLocalFileWhenNoEnvironmentVariable() {
+    final Properties local = new Properties();
+    local.setProperty("db.host", "remote.example.com");
+
+    final AppProperties loaded = new AppProperties(classpathStream(), local, Map.of());
+
+    assertEquals("remote.example.com", loaded.get("db.host"));
+  }
+
+  @Test
+  @DisplayName("get() ignores blank environment variables")
+  void shouldIgnoreBlankEnvironmentVariable() {
+    final AppProperties loaded =
+        new AppProperties(classpathStream(), new Properties(), Map.of("DB_HOST", "  "));
+
+    assertEquals(EXPECTED_STRING, loaded.get(KEY_STRING));
+  }
+
+  @Test
+  @DisplayName("toEnvironmentKey() converts dots to underscores in upper case")
+  void shouldConvertKeyToEnvironmentName() {
+    assertEquals("SMTP_FROM_ADDRESS", AppProperties.toEnvironmentKey("smtp.from.address"));
+  }
+
+  @Test
+  @DisplayName("loadLocalFile() returns empty properties when the file does not exist")
+  void shouldReturnEmptyWhenLocalFileIsMissing(@TempDir final Path tempDir) {
+    assertTrue(AppProperties.loadLocalFile(tempDir.resolve("missing.properties")).isEmpty());
+  }
+
+  @Test
+  @DisplayName("loadLocalFile() loads the values of an existing file")
+  void shouldLoadExistingLocalFile(@TempDir final Path tempDir) throws IOException {
+    final Path file = tempDir.resolve("application-local.properties");
+    Files.writeString(file, "db.username=local_user\n");
+
+    assertEquals("local_user", AppProperties.loadLocalFile(file).getProperty("db.username"));
   }
 
   // ── doLoad() — null stream (file not found)
