@@ -27,6 +27,11 @@ import com.jcaa.usersmanagement.application.service.CreateUserService;
 import com.jcaa.usersmanagement.application.service.DeleteClientService;
 import com.jcaa.usersmanagement.application.service.DeleteUserService;
 import com.jcaa.usersmanagement.application.service.EmailNotificationService;
+import com.jcaa.usersmanagement.application.service.FilterCandidatesByAgeAndGenderService;
+import com.jcaa.usersmanagement.application.service.GetCandidatePerformanceService;
+import com.jcaa.usersmanagement.application.service.GetCastingsByClientService;
+import com.jcaa.usersmanagement.application.service.GetClientProfitabilityService;
+import com.jcaa.usersmanagement.application.service.GetPresentialCastingsWithTestsService;
 import com.jcaa.usersmanagement.application.service.GetAllClientsService;
 import com.jcaa.usersmanagement.application.service.GetAllUsersService;
 import com.jcaa.usersmanagement.application.service.GetClientByCodeService;
@@ -39,14 +44,17 @@ import com.jcaa.usersmanagement.infrastructure.adapter.email.SmtpConfig;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConfig;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConnectionFactory;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseEngine;
+import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.CeaQueryRepositoryJdbc;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.ClientRepositoryPostgreSql;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.ClientRepositorySqlServer;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.UserRepositoryPostgreSql;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.UserRepositorySqlServer;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.CeaQueryController;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.ClientController;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.UserController;
 
 import java.sql.Connection;
+import java.time.Clock;
 import jakarta.validation.Validator;
 
 public final class DependencyContainer {
@@ -67,6 +75,7 @@ public final class DependencyContainer {
 
   private final UserController userController;
   private final ClientController clientController;
+  private final CeaQueryController ceaQueryController;
 
   public DependencyContainer() {
     final AppProperties properties = new AppProperties();
@@ -95,6 +104,11 @@ public final class DependencyContainer {
       this.clientController =
           buildClientController(new ClientRepositorySqlServer(connection), validator);
     }
+
+    // Las consultas del CEA usan SQL estandar, por eso un solo adaptador sirve para ambos motores.
+    this.ceaQueryController =
+        buildCeaQueryController(
+            new CeaQueryRepositoryJdbc(connection, Clock.systemDefaultZone()), validator);
   }
 
   public UserController userController() {
@@ -103,6 +117,21 @@ public final class DependencyContainer {
 
   public ClientController clientController() {
     return clientController;
+  }
+
+  public CeaQueryController ceaQueryController() {
+    return ceaQueryController;
+  }
+
+  private static CeaQueryController buildCeaQueryController(
+      final CeaQueryRepositoryJdbc ceaQueryRepository, final Validator validator) {
+    return new CeaQueryController(
+        new GetCastingsByClientService(ceaQueryRepository, validator),
+        new FilterCandidatesByAgeAndGenderService(
+            ceaQueryRepository, validator, Clock.systemDefaultZone()),
+        new GetClientProfitabilityService(ceaQueryRepository, validator),
+        new GetCandidatePerformanceService(ceaQueryRepository, validator),
+        new GetPresentialCastingsWithTestsService(ceaQueryRepository, validator));
   }
 
   private static <R extends
