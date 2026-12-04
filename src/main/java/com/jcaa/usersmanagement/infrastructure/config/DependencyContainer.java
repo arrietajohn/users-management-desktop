@@ -8,6 +8,9 @@ import com.jcaa.usersmanagement.application.port.in.GetUserByIdUseCase;
 import com.jcaa.usersmanagement.application.port.in.LoginUseCase;
 import com.jcaa.usersmanagement.application.port.in.ManageSoldierUseCase;
 import com.jcaa.usersmanagement.application.port.in.UpdateUserUseCase;
+import com.jcaa.usersmanagement.application.port.in.MilitaryQueryUseCase;
+import com.jcaa.usersmanagement.application.service.MilitaryQueryService;
+import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.MilitaryQueryRepositoryMySQL;
 
 import com.jcaa.usersmanagement.application.service.CreateUserService;
 import com.jcaa.usersmanagement.application.service.DeleteUserService;
@@ -48,6 +51,7 @@ public final class DependencyContainer {
 
     private final UserController userController;
     private final SoldierController soldierController;
+    private final MilitaryQueryUseCase militaryQueryUseCase;
 
     public DependencyContainer() {
 
@@ -131,8 +135,13 @@ public final class DependencyContainer {
                 new ManageSoldierService(soldierRepository);
 
         this.soldierController =
-                new SoldierController(soldierUseCase);
-    }
+                        new SoldierController(soldierUseCase);
+        // CONFIGURACION DE CONSULTAS DEL CEA
+
+        final MilitaryQueryRepositoryMySQL militaryRepository = new MilitaryQueryRepositoryMySQL(connection);
+
+        this.militaryQueryUseCase = new MilitaryQueryService(militaryRepository);
+}
 
     // ==========================================
     // CONTROLADORES
@@ -145,6 +154,10 @@ public final class DependencyContainer {
     public SoldierController soldierController() {
         return soldierController;
     }
+
+    public MilitaryQueryUseCase militaryQueryUseCase() {
+    return militaryQueryUseCase;
+}
 
     // ==========================================
     // CONFIGURACION DE BASE DE DATOS
