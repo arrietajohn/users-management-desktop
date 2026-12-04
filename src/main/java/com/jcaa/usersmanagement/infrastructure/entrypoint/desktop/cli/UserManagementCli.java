@@ -122,7 +122,7 @@ public final class UserManagementCli {
 
   private OperationHandler queryHandler(
       final QueryReportPrinter reportPrinter, final Supplier<QueryReport> query) {
-    return new CeaQueryHandler(query, console, reportPrinter);
+    return new CeaQueryHandler(query, ceaQueryController, console, reportPrinter);
   }
 
   private void printMenu() {

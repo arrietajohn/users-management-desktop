@@ -3,6 +3,7 @@ package com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import com.jcaa.usersmanagement.application.port.in.ExportQueryReportUseCase;
 import com.jcaa.usersmanagement.application.port.in.FilterCandidatesByAgeAndGenderUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetCandidatePerformanceUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetCastingsByClientUseCase;
@@ -13,6 +14,8 @@ import com.jcaa.usersmanagement.application.service.dto.query.CandidatesByAgeAnd
 import com.jcaa.usersmanagement.application.service.dto.query.ClientReportQuery;
 import com.jcaa.usersmanagement.application.service.dto.query.PresentialCastingsWithTestsQuery;
 import com.jcaa.usersmanagement.domain.enums.CeaQuery;
+import com.jcaa.usersmanagement.domain.enums.ExportFormat;
+import com.jcaa.usersmanagement.domain.model.ExportedReport;
 import com.jcaa.usersmanagement.domain.model.QueryReport;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -37,6 +40,7 @@ class CeaQueryControllerTest {
   @Mock private GetClientProfitabilityUseCase clientProfitability;
   @Mock private GetCandidatePerformanceUseCase candidatePerformance;
   @Mock private GetPresentialCastingsWithTestsUseCase presentialCastings;
+  @Mock private ExportQueryReportUseCase exportQueryReport;
 
   private CeaQueryController controller;
 
@@ -48,7 +52,8 @@ class CeaQueryControllerTest {
             candidatesByAgeAndGender,
             clientProfitability,
             candidatePerformance,
-            presentialCastings);
+            presentialCastings,
+            exportQueryReport);
   }
 
   @Test
@@ -67,5 +72,16 @@ class CeaQueryControllerTest {
     assertSame(REPORT, controller.clientProfitability("CLI106"));
     assertSame(REPORT, controller.candidatePerformance("CAN104"));
     assertSame(REPORT, controller.presentialCastingsWithTests(1));
+  }
+
+  @Test
+  @DisplayName("export delega en el caso de uso de exportacion")
+  void shouldDelegateExport() {
+    final ExportedReport exported =
+        new ExportedReport(
+            CeaQuery.CASTINGS_BY_CLIENT, ExportFormat.JSON, "exports/a.json", 0, LocalDateTime.now());
+    when(exportQueryReport.execute(REPORT, ExportFormat.JSON)).thenReturn(exported);
+
+    assertSame(exported, controller.export(REPORT, ExportFormat.JSON));
   }
 }
