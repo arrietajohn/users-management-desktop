@@ -24,6 +24,8 @@
     <mockito.version>5.15.2</mockito.version>
     <jacoco.version>0.8.11</jacoco.version>
     <jackson.version>2.18.2</jackson.version>
+    <poi.version>5.3.0</poi.version>
+    <openpdf.version>2.0.3</openpdf.version>
   </properties>
 
   <dependencies>
@@ -62,6 +64,27 @@
       <groupId>com.fasterxml.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
       <version>${jackson.version}</version>
+    </dependency>
+
+    <!-- Apache POI: genera el archivo Excel (.xlsx) de los reportes exportados -->
+    <dependency>
+      <groupId>org.apache.poi</groupId>
+      <artifactId>poi-ooxml</artifactId>
+      <version>${poi.version}</version>
+    </dependency>
+
+    <!-- Envia los mensajes de log de Apache POI (Log4j API) a SLF4J -->
+    <dependency>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-to-slf4j</artifactId>
+      <version>2.23.1</version>
+    </dependency>
+
+    <!-- OpenPDF: genera el archivo PDF de los reportes exportados -->
+    <dependency>
+      <groupId>com.github.librepdf</groupId>
+      <artifactId>openpdf</artifactId>
+      <version>${openpdf.version}</version>
     </dependency>
 
     <!-- JavaMail API -->
