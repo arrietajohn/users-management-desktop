@@ -4,6 +4,7 @@ package com.jcaa.usersmanagement;
 import com.jcaa.usersmanagement.infrastructure.config.DependencyContainer;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.UserManagementCli;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.SoldierManagementCli;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.MilitaryQueryCli;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.ConsoleIO;
 
 import java.util.Scanner;
@@ -34,6 +35,7 @@ public final class Main {
                 System.out.println("================================");
                 System.out.println("1. Gestion de usuarios");
                 System.out.println("2. Gestion de soldados");
+                System.out.println("3. Consultas del CEA");
                 System.out.println("0. Salir");
                 System.out.print("Seleccione una opcion: ");
 
@@ -42,6 +44,7 @@ public final class Main {
                 switch (option) {
 
                     case "1" -> {
+
                         new UserManagementCli(
                                 container.userController(),
                                 new ConsoleIO(scanner, System.out)
@@ -49,19 +52,29 @@ public final class Main {
                     }
 
                     case "2" -> {
+
                         new SoldierManagementCli(
                                 container.soldierController(),
                                 scanner
                         ).start();
                     }
 
+                    case "3" -> {
+
+                        new MilitaryQueryCli(
+                                container.militaryQueryUseCase(),
+                                scanner
+                        ).start();
+                    }
+
                     case "0" -> {
+
                         System.out.println("Hasta pronto.");
                         running = false;
                     }
 
                     default ->
-                            System.out.println("Opcion no valida.");
+                        System.out.println("Opcion no valida.");
                 }
             }
         }
