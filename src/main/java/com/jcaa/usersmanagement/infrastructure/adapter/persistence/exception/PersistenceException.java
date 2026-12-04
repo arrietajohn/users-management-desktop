@@ -14,6 +14,7 @@ public final class PersistenceException extends RuntimeException {
   private static final String MESSAGE_CLIENT_FIND = "Failed to find client with code: '%s'.";
   private static final String MESSAGE_CLIENT_ALL = "Failed to retrieve all clients.";
   private static final String MESSAGE_CLIENT_DELETE = "Failed to delete client with code: '%s'.";
+  private static final String MESSAGE_QUERY = "Failed to execute the query: '%s'.";
 
   private PersistenceException(final String message, final Throwable cause) {
     super(message, cause);
@@ -73,5 +74,10 @@ public final class PersistenceException extends RuntimeException {
   public static PersistenceException becauseClientDeleteFailed(
       final String code, final Throwable cause) {
     return new PersistenceException(String.format(MESSAGE_CLIENT_DELETE, code), cause);
+  }
+
+  public static PersistenceException becauseQueryFailed(
+      final String queryTitle, final Throwable cause) {
+    return new PersistenceException(String.format(MESSAGE_QUERY, queryTitle), cause);
   }
 }

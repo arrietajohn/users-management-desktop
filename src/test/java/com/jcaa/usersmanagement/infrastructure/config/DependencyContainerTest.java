@@ -57,6 +57,9 @@ class DependencyContainerTest {
       assertNotNull(
           container.clientController(),
           "clientController() must return a non-null ClientController after successful construction");
+      assertNotNull(
+          container.ceaQueryController(),
+          "ceaQueryController() must return a non-null CeaQueryController after successful construction");
     }
   }
 
