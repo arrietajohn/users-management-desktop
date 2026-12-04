@@ -14,15 +14,13 @@ import org.slf4j.LoggerFactory;
 
 public final class Main {
 
-    private static final Logger log =
-            LoggerFactory.getLogger(Main.class);
+    private static final Logger log = LoggerFactory.getLogger(Main.class);
 
     public static void main(final String[] args) {
 
         log.info("Starting Management System...");
 
-        final DependencyContainer container =
-                new DependencyContainer();
+        final DependencyContainer container = new DependencyContainer();
 
         try (final Scanner scanner = new Scanner(System.in)) {
 
@@ -47,24 +45,22 @@ public final class Main {
 
                         new UserManagementCli(
                                 container.userController(),
-                                new ConsoleIO(scanner, System.out)
-                        ).start();
+                                new ConsoleIO(scanner, System.out)).start();
                     }
 
                     case "2" -> {
 
                         new SoldierManagementCli(
                                 container.soldierController(),
-                                scanner
-                        ).start();
+                                scanner).start();
                     }
 
                     case "3" -> {
 
                         new MilitaryQueryCli(
                                 container.militaryQueryUseCase(),
-                                scanner
-                        ).start();
+                                container.reportExportService(),
+                                scanner).start();
                     }
 
                     case "0" -> {

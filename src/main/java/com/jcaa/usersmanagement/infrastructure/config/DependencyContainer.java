@@ -11,6 +11,11 @@ import com.jcaa.usersmanagement.application.port.in.UpdateUserUseCase;
 import com.jcaa.usersmanagement.application.port.in.MilitaryQueryUseCase;
 import com.jcaa.usersmanagement.application.service.MilitaryQueryService;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.MilitaryQueryRepositoryMySQL;
+import com.jcaa.usersmanagement.application.service.ReportExportService;
+import com.jcaa.usersmanagement.infrastructure.adapter.export.JsonExporter;
+import com.jcaa.usersmanagement.infrastructure.adapter.export.ExcelExporter;
+import com.jcaa.usersmanagement.infrastructure.adapter.export.PdfExporter;
+import java.util.List;
 
 import com.jcaa.usersmanagement.application.service.CreateUserService;
 import com.jcaa.usersmanagement.application.service.DeleteUserService;
@@ -36,162 +41,149 @@ import java.sql.Connection;
 
 public final class DependencyContainer {
 
-    private static final String DB_HOST = "db.host";
-    private static final String DB_PORT = "db.port";
-    private static final String DB_NAME = "db.name";
-    private static final String DB_USER = "db.username";
-    private static final String DB_PASSWORD = "db.password";
+        private static final String DB_HOST = "db.host";
+        private static final String DB_PORT = "db.port";
+        private static final String DB_NAME = "db.name";
+        private static final String DB_USER = "db.username";
+        private static final String DB_PASSWORD = "db.password";
 
-    private static final String SMTP_HOST = "smtp.host";
-    private static final String SMTP_PORT = "smtp.port";
-    private static final String SMTP_USER = "smtp.username";
-    private static final String SMTP_PASSWORD = "smtp.password";
-    private static final String SMTP_FROM = "smtp.from.address";
-    private static final String SMTP_FROM_NAME = "smtp.from.name";
+        private static final String SMTP_HOST = "smtp.host";
+        private static final String SMTP_PORT = "smtp.port";
+        private static final String SMTP_USER = "smtp.username";
+        private static final String SMTP_PASSWORD = "smtp.password";
+        private static final String SMTP_FROM = "smtp.from.address";
+        private static final String SMTP_FROM_NAME = "smtp.from.name";
 
-    private final UserController userController;
-    private final SoldierController soldierController;
-    private final MilitaryQueryUseCase militaryQueryUseCase;
+        private final UserController userController;
+        private final SoldierController soldierController;
+        private final MilitaryQueryUseCase militaryQueryUseCase;
+        private final ReportExportService reportExportService;
 
-    public DependencyContainer() {
+        public DependencyContainer() {
 
-        final AppProperties properties = new AppProperties();
+                final AppProperties properties = new AppProperties();
+
+                // ==========================================
+                // CONFIGURACION DE USUARIOS
+                // ==========================================
+
+                final Connection connection = buildDatabaseConnection(properties);
+
+                final UserRepositoryMySQL userRepository = new UserRepositoryMySQL(connection);
+
+                final JavaMailEmailSenderAdapter emailSender = new JavaMailEmailSenderAdapter(
+                                buildSmtpConfig(properties));
+
+                final EmailNotificationService emailNotification = new EmailNotificationService(emailSender);
+
+                final Validator validator = ValidatorProvider.buildValidator();
+
+                final CreateUserUseCase createUserUseCase = new CreateUserService(
+                                userRepository,
+                                userRepository,
+                                emailNotification,
+                                validator);
+
+                final UpdateUserUseCase updateUserUseCase = new UpdateUserService(
+                                userRepository,
+                                userRepository,
+                                userRepository,
+                                emailNotification,
+                                validator);
+
+                final DeleteUserUseCase deleteUserUseCase = new DeleteUserService(
+                                userRepository,
+                                userRepository,
+                                validator);
+
+                final GetUserByIdUseCase getUserByIdUseCase = new GetUserByIdService(
+                                userRepository,
+                                validator);
+
+                final GetAllUsersUseCase getAllUsersUseCase = new GetAllUsersService(userRepository);
+
+                final LoginUseCase loginUseCase = new LoginService(userRepository, validator);
+
+                this.userController = new UserController(
+                                createUserUseCase,
+                                updateUserUseCase,
+                                deleteUserUseCase,
+                                getUserByIdUseCase,
+                                getAllUsersUseCase,
+                                loginUseCase);
+
+                // ==========================================
+                // CONFIGURACION DE SOLDADOS
+                // ==========================================
+
+                final SoldierRepositoryMySQL soldierRepository = new SoldierRepositoryMySQL(connection);
+
+                final ManageSoldierUseCase soldierUseCase = new ManageSoldierService(soldierRepository);
+
+                this.soldierController = new SoldierController(soldierUseCase);
+                // CONFIGURACION DE CONSULTAS DEL CEA
+
+                this.reportExportService = new ReportExportService(
+                                List.of(
+                                                new JsonExporter(),
+                                                new ExcelExporter(),
+                                                new PdfExporter()));
+
+                final MilitaryQueryRepositoryMySQL militaryRepository = new MilitaryQueryRepositoryMySQL(connection);
+
+                this.militaryQueryUseCase = new MilitaryQueryService(militaryRepository);
+        }
 
         // ==========================================
-        // CONFIGURACION DE USUARIOS
+        // CONTROLADORES
         // ==========================================
 
-        final Connection connection =
-                buildDatabaseConnection(properties);
+        public UserController userController() {
+                return userController;
+        }
 
-        final UserRepositoryMySQL userRepository =
-                new UserRepositoryMySQL(connection);
+        public SoldierController soldierController() {
+                return soldierController;
+        }
 
-        final JavaMailEmailSenderAdapter emailSender =
-                new JavaMailEmailSenderAdapter(
-                        buildSmtpConfig(properties)
-                );
+        public MilitaryQueryUseCase militaryQueryUseCase() {
+                return militaryQueryUseCase;
+        }
 
-        final EmailNotificationService emailNotification =
-                new EmailNotificationService(emailSender);
-
-        final Validator validator =
-                ValidatorProvider.buildValidator();
-
-        final CreateUserUseCase createUserUseCase =
-                new CreateUserService(
-                        userRepository,
-                        userRepository,
-                        emailNotification,
-                        validator
-                );
-
-        final UpdateUserUseCase updateUserUseCase =
-                new UpdateUserService(
-                        userRepository,
-                        userRepository,
-                        userRepository,
-                        emailNotification,
-                        validator
-                );
-
-        final DeleteUserUseCase deleteUserUseCase =
-                new DeleteUserService(
-                        userRepository,
-                        userRepository,
-                        validator
-                );
-
-        final GetUserByIdUseCase getUserByIdUseCase =
-                new GetUserByIdService(
-                        userRepository,
-                        validator
-                );
-
-        final GetAllUsersUseCase getAllUsersUseCase =
-                new GetAllUsersService(userRepository);
-
-        final LoginUseCase loginUseCase =
-                new LoginService(userRepository, validator);
-
-        this.userController =
-                new UserController(
-                        createUserUseCase,
-                        updateUserUseCase,
-                        deleteUserUseCase,
-                        getUserByIdUseCase,
-                        getAllUsersUseCase,
-                        loginUseCase
-                );
+        public ReportExportService reportExportService() {
+                return reportExportService;
+        }
 
         // ==========================================
-        // CONFIGURACION DE SOLDADOS
+        // CONFIGURACION DE BASE DE DATOS
         // ==========================================
 
-        final SoldierRepositoryMySQL soldierRepository =
-        new SoldierRepositoryMySQL(connection);
+        private static Connection buildDatabaseConnection(
+                        final AppProperties properties) {
 
-        final ManageSoldierUseCase soldierUseCase =
-                new ManageSoldierService(soldierRepository);
+                final DatabaseConfig config = new DatabaseConfig(
+                                properties.get(DB_HOST),
+                                properties.getInt(DB_PORT),
+                                properties.get(DB_NAME),
+                                properties.get(DB_USER),
+                                properties.get(DB_PASSWORD));
 
-        this.soldierController =
-                        new SoldierController(soldierUseCase);
-        // CONFIGURACION DE CONSULTAS DEL CEA
+                return DatabaseConnectionFactory.createConnection(config);
+        }
 
-        final MilitaryQueryRepositoryMySQL militaryRepository = new MilitaryQueryRepositoryMySQL(connection);
+        // ==========================================
+        // CONFIGURACION DE CORREO
+        // ==========================================
 
-        this.militaryQueryUseCase = new MilitaryQueryService(militaryRepository);
-}
+        private static SmtpConfig buildSmtpConfig(
+                        final AppProperties properties) {
 
-    // ==========================================
-    // CONTROLADORES
-    // ==========================================
-
-    public UserController userController() {
-        return userController;
-    }
-
-    public SoldierController soldierController() {
-        return soldierController;
-    }
-
-    public MilitaryQueryUseCase militaryQueryUseCase() {
-    return militaryQueryUseCase;
-}
-
-    // ==========================================
-    // CONFIGURACION DE BASE DE DATOS
-    // ==========================================
-
-    private static Connection buildDatabaseConnection(
-            final AppProperties properties) {
-
-        final DatabaseConfig config =
-                new DatabaseConfig(
-                        properties.get(DB_HOST),
-                        properties.getInt(DB_PORT),
-                        properties.get(DB_NAME),
-                        properties.get(DB_USER),
-                        properties.get(DB_PASSWORD)
-                );
-
-        return DatabaseConnectionFactory.createConnection(config);
-    }
-
-    // ==========================================
-    // CONFIGURACION DE CORREO
-    // ==========================================
-
-    private static SmtpConfig buildSmtpConfig(
-            final AppProperties properties) {
-
-        return new SmtpConfig(
-                properties.get(SMTP_HOST),
-                properties.getInt(SMTP_PORT),
-                properties.get(SMTP_USER),
-                properties.get(SMTP_PASSWORD),
-                properties.get(SMTP_FROM),
-                properties.get(SMTP_FROM_NAME)
-        );
-    }
+                return new SmtpConfig(
+                                properties.get(SMTP_HOST),
+                                properties.getInt(SMTP_PORT),
+                                properties.get(SMTP_USER),
+                                properties.get(SMTP_PASSWORD),
+                                properties.get(SMTP_FROM),
+                                properties.get(SMTP_FROM_NAME));
+        }
 }
