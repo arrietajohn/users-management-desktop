@@ -4,6 +4,7 @@ import com.jcaa.usersmanagement.application.port.in.CreateClientUseCase;
 import com.jcaa.usersmanagement.application.port.in.CreateUserUseCase;
 import com.jcaa.usersmanagement.application.port.in.DeleteClientUseCase;
 import com.jcaa.usersmanagement.application.port.in.DeleteUserUseCase;
+import com.jcaa.usersmanagement.application.port.in.ExportQueryReportUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetAllClientsUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetAllUsersUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetClientByCodeUseCase;
@@ -18,6 +19,7 @@ import com.jcaa.usersmanagement.application.port.out.GetAllUsersPort;
 import com.jcaa.usersmanagement.application.port.out.GetClientByCodePort;
 import com.jcaa.usersmanagement.application.port.out.GetUserByEmailPort;
 import com.jcaa.usersmanagement.application.port.out.GetUserByIdPort;
+import com.jcaa.usersmanagement.application.port.out.ReportExporterPort;
 import com.jcaa.usersmanagement.application.port.out.SaveClientPort;
 import com.jcaa.usersmanagement.application.port.out.SaveUserPort;
 import com.jcaa.usersmanagement.application.port.out.UpdateClientPort;
@@ -27,6 +29,7 @@ import com.jcaa.usersmanagement.application.service.CreateUserService;
 import com.jcaa.usersmanagement.application.service.DeleteClientService;
 import com.jcaa.usersmanagement.application.service.DeleteUserService;
 import com.jcaa.usersmanagement.application.service.EmailNotificationService;
+import com.jcaa.usersmanagement.application.service.ExportQueryReportService;
 import com.jcaa.usersmanagement.application.service.FilterCandidatesByAgeAndGenderService;
 import com.jcaa.usersmanagement.application.service.GetCandidatePerformanceService;
 import com.jcaa.usersmanagement.application.service.GetCastingsByClientService;
@@ -41,6 +44,10 @@ import com.jcaa.usersmanagement.application.service.UpdateClientService;
 import com.jcaa.usersmanagement.application.service.UpdateUserService;
 import com.jcaa.usersmanagement.infrastructure.adapter.email.JavaMailEmailSenderAdapter;
 import com.jcaa.usersmanagement.infrastructure.adapter.email.SmtpConfig;
+import com.jcaa.usersmanagement.infrastructure.adapter.export.ExcelReportExporter;
+import com.jcaa.usersmanagement.infrastructure.adapter.export.JsonReportExporter;
+import com.jcaa.usersmanagement.infrastructure.adapter.export.LocalExportFileStorage;
+import com.jcaa.usersmanagement.infrastructure.adapter.export.PdfReportExporter;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConfig;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConnectionFactory;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseEngine;
@@ -54,7 +61,9 @@ import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.Cli
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.UserController;
 
 import java.sql.Connection;
+import java.nio.file.Path;
 import java.time.Clock;
+import java.util.List;
 import jakarta.validation.Validator;
 
 public final class DependencyContainer {
@@ -72,6 +81,8 @@ public final class DependencyContainer {
   private static final String SMTP_PASSWORD = "smtp.password";
   private static final String SMTP_FROM = "smtp.from.address";
   private static final String SMTP_FROM_NAME = "smtp.from.name";
+
+  private static final String EXPORT_DIRECTORY = "export.directory";
 
   private final UserController userController;
   private final ClientController clientController;
@@ -108,7 +119,9 @@ public final class DependencyContainer {
     // Las consultas del CEA usan SQL estandar, por eso un solo adaptador sirve para ambos motores.
     this.ceaQueryController =
         buildCeaQueryController(
-            new CeaQueryRepositoryJdbc(connection, Clock.systemDefaultZone()), validator);
+            new CeaQueryRepositoryJdbc(connection, Clock.systemDefaultZone()),
+            buildExportUseCase(properties),
+            validator);
   }
 
   public UserController userController() {
@@ -124,14 +137,27 @@ public final class DependencyContainer {
   }
 
   private static CeaQueryController buildCeaQueryController(
-      final CeaQueryRepositoryJdbc ceaQueryRepository, final Validator validator) {
+      final CeaQueryRepositoryJdbc ceaQueryRepository,
+      final ExportQueryReportUseCase exportUseCase,
+      final Validator validator) {
     return new CeaQueryController(
         new GetCastingsByClientService(ceaQueryRepository, validator),
         new FilterCandidatesByAgeAndGenderService(
             ceaQueryRepository, validator, Clock.systemDefaultZone()),
         new GetClientProfitabilityService(ceaQueryRepository, validator),
         new GetCandidatePerformanceService(ceaQueryRepository, validator),
-        new GetPresentialCastingsWithTestsService(ceaQueryRepository, validator));
+        new GetPresentialCastingsWithTestsService(ceaQueryRepository, validator),
+        exportUseCase);
+  }
+
+  // Patron Strategy: una estrategia por formato; el servicio elige la del formato pedido.
+  private static ExportQueryReportUseCase buildExportUseCase(final AppProperties properties) {
+    final List<ReportExporterPort> exporters =
+        List.of(new JsonReportExporter(), new ExcelReportExporter(), new PdfReportExporter());
+    return new ExportQueryReportService(
+        exporters,
+        new LocalExportFileStorage(Path.of(properties.get(EXPORT_DIRECTORY))),
+        Clock.systemDefaultZone());
   }
 
   private static <R extends

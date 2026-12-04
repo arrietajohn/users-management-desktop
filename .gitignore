@@ -44,3 +44,6 @@ build/
 ### Credenciales locales (nunca se suben) ###
 application-local.properties
 .env
+
+### Archivos exportados por la aplicacion ###
+exports/
