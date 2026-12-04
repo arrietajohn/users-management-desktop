@@ -18,6 +18,7 @@ public final class Main {
       new UserManagementCli(
               container.userController(),
               container.clientController(),
+              container.ceaQueryController(),
               new ConsoleIO(scanner, System.out))
           .start();
     }

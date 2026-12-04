@@ -1,5 +1,7 @@
 package com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli;
 
+import com.jcaa.usersmanagement.domain.model.QueryReport;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.CeaQueryHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.CreateClientHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.CreateUserHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.DeleteClientHandler;
@@ -14,13 +16,16 @@ import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.Up
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.UpdateUserHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.ClientResponsePrinter;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.ConsoleIO;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.QueryReportPrinter;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.UserResponsePrinter;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.menu.MenuOption;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.CeaQueryController;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.ClientController;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.UserController;
 import jakarta.validation.ConstraintViolationException;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -36,6 +41,7 @@ public final class UserManagementCli {
 
   private final UserController userController;
   private final ClientController clientController;
+  private final CeaQueryController ceaQueryController;
   private final ConsoleIO console;
 
   public void start() {
@@ -78,6 +84,7 @@ public final class UserManagementCli {
 
   private Map<MenuOption, OperationHandler> buildHandlers(
       final UserResponsePrinter printer, final ClientResponsePrinter clientPrinter) {
+    final QueryReportPrinter reportPrinter = new QueryReportPrinter(console);
     return Map.ofEntries(
         Map.entry(MenuOption.LIST_USERS,  new ListUsersHandler(userController, printer)),
         Map.entry(MenuOption.FIND_USER,   new FindUserByIdHandler(userController, console, printer)),
@@ -93,7 +100,29 @@ public final class UserManagementCli {
             new CreateClientHandler(clientController, console, clientPrinter)),
         Map.entry(MenuOption.UPDATE_CLIENT,
             new UpdateClientHandler(clientController, console, clientPrinter)),
-        Map.entry(MenuOption.DELETE_CLIENT, new DeleteClientHandler(clientController, console)));
+        Map.entry(MenuOption.DELETE_CLIENT, new DeleteClientHandler(clientController, console)),
+        Map.entry(MenuOption.CEA_CASTINGS_BY_CLIENT,
+            queryHandler(reportPrinter, () -> ceaQueryController.castingsByClient(
+                console.readRequired("Codigo del cliente (ej. CLI101): ")))),
+        Map.entry(MenuOption.CEA_CANDIDATES_BY_AGE_AND_GENDER,
+            queryHandler(reportPrinter, () -> ceaQueryController.candidatesByAgeAndGender(
+                console.readInt("Edad minima: "),
+                console.readInt("Edad maxima: "),
+                console.readRequired("Sexo (M, F u O): ")))),
+        Map.entry(MenuOption.CEA_CLIENT_PROFITABILITY,
+            queryHandler(reportPrinter, () -> ceaQueryController.clientProfitability(
+                console.readRequired("Codigo del cliente (ej. CLI106): ")))),
+        Map.entry(MenuOption.CEA_CANDIDATE_PERFORMANCE,
+            queryHandler(reportPrinter, () -> ceaQueryController.candidatePerformance(
+                console.readRequired("Codigo del candidato (ej. CAN104): ")))),
+        Map.entry(MenuOption.CEA_PRESENTIAL_CASTINGS_WITH_TESTS,
+            queryHandler(reportPrinter, () -> ceaQueryController.presentialCastingsWithTests(
+                console.readInt("Minimo de pruebas individuales: ")))));
+  }
+
+  private OperationHandler queryHandler(
+      final QueryReportPrinter reportPrinter, final Supplier<QueryReport> query) {
+    return new CeaQueryHandler(query, console, reportPrinter);
   }
 
   private void printMenu() {
