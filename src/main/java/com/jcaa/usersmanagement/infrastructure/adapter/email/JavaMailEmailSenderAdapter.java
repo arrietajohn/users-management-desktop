@@ -34,17 +34,25 @@ public final class JavaMailEmailSenderAdapter implements EmailSenderPort {
   }
 
   @Override
-  public void send(final EmailDestinationModel destination) {
+public void send(final EmailDestinationModel destination) {
     try {
-      final MimeMessage message = buildMessage(destination);
-      Transport.send(message);
-      log.log(Level.INFO, SENDER_EMAIL_LOG, destination.getDestinationEmail());
-    } catch (final MessagingException | UnsupportedEncodingException exception) {
-      throw EmailSenderException.becauseSmtpFailed(
-          destination.getDestinationEmail(), exception.getMessage());
-    }
-  }
 
+        final MimeMessage message = buildMessage(destination);
+
+        Transport.send(message);
+
+        log.log(Level.INFO, SENDER_EMAIL_LOG,
+                destination.getDestinationEmail());
+
+    } catch (final MessagingException |
+             UnsupportedEncodingException exception) {
+
+        throw EmailSenderException.becauseSmtpFailed(
+                destination.getDestinationEmail(),
+                exception.getMessage()
+        );
+    }
+}
   private MimeMessage buildMessage(final EmailDestinationModel destination)
       throws MessagingException, UnsupportedEncodingException {
     final MimeMessage message = new MimeMessage(mailSession);
@@ -70,12 +78,38 @@ public final class JavaMailEmailSenderAdapter implements EmailSenderPort {
         });
   }
 
-  private static Properties buildSmtpProperties(final SmtpConfig config) {
+  private static Properties buildSmtpProperties(
+      final SmtpConfig config) {
+
     final Properties properties = new Properties();
-    properties.put(MAIL_SMTP_HOST, config.host());
-    properties.put(MAIL_SMTP_PORT, String.valueOf(config.port()));
-    properties.put(MAIL_SMTP_AUTH, "true");
-    properties.put(MAIL_SMTP_STARTTLS, "true");
+
+    properties.put("mail.smtp.host", config.host());
+    properties.put("mail.smtp.port",
+        String.valueOf(config.port()));
+
+    properties.put("mail.smtp.auth", "true");
+
+    // Configuracion de seguridad TLS
+    boolean implicitTls = config.port() == 465;
+
+    properties.put("mail.smtp.ssl.enable",
+        String.valueOf(implicitTls));
+
+    properties.put("mail.smtp.starttls.enable",
+        String.valueOf(!implicitTls));
+
+    properties.put("mail.smtp.starttls.required",
+        String.valueOf(!implicitTls));
+
+    properties.put("mail.smtp.ssl.protocols", "TLSv1.2");
+    properties.put("mail.smtp.ssl.checkserveridentity", "true");
+
+    // Tiempos de espera
+    properties.put("mail.smtp.connectiontimeout", "15000");
+    properties.put("mail.smtp.timeout", "20000");
+    properties.put("mail.smtp.writetimeout", "20000");
+
     return properties;
   }
+
 }

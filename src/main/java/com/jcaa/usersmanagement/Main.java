@@ -60,6 +60,7 @@ public final class Main {
                         new MilitaryQueryCli(
                                 container.militaryQueryUseCase(),
                                 container.reportExportService(),
+                                container.reportNotificationService(),
                                 scanner).start();
                     }
 

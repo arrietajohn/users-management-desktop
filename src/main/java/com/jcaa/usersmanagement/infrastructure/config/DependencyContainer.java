@@ -7,27 +7,29 @@ import com.jcaa.usersmanagement.application.port.in.GetAllUsersUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetUserByIdUseCase;
 import com.jcaa.usersmanagement.application.port.in.LoginUseCase;
 import com.jcaa.usersmanagement.application.port.in.ManageSoldierUseCase;
+import java.util.List;
 import com.jcaa.usersmanagement.application.port.in.UpdateUserUseCase;
 import com.jcaa.usersmanagement.application.port.in.MilitaryQueryUseCase;
 import com.jcaa.usersmanagement.application.service.MilitaryQueryService;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.MilitaryQueryRepositoryMySQL;
-import com.jcaa.usersmanagement.application.service.ReportExportService;
-import com.jcaa.usersmanagement.infrastructure.adapter.export.JsonExporter;
-import com.jcaa.usersmanagement.infrastructure.adapter.export.ExcelExporter;
-import com.jcaa.usersmanagement.infrastructure.adapter.export.PdfExporter;
-import java.util.List;
 
 import com.jcaa.usersmanagement.application.service.CreateUserService;
+import com.jcaa.usersmanagement.application.service.ReportNotificationService;
 import com.jcaa.usersmanagement.application.service.DeleteUserService;
 import com.jcaa.usersmanagement.application.service.EmailNotificationService;
 import com.jcaa.usersmanagement.application.service.GetAllUsersService;
 import com.jcaa.usersmanagement.application.service.GetUserByIdService;
 import com.jcaa.usersmanagement.application.service.LoginService;
+import com.jcaa.usersmanagement.application.service.ReportExportService;
+import com.jcaa.usersmanagement.application.service.ReportNotificationService;
 import com.jcaa.usersmanagement.application.service.ManageSoldierService;
 import com.jcaa.usersmanagement.application.service.UpdateUserService;
 
 import com.jcaa.usersmanagement.infrastructure.adapter.email.JavaMailEmailSenderAdapter;
 import com.jcaa.usersmanagement.infrastructure.adapter.email.SmtpConfig;
+import com.jcaa.usersmanagement.infrastructure.adapter.export.JsonExporter;
+import com.jcaa.usersmanagement.infrastructure.adapter.export.ExcelExporter;
+import com.jcaa.usersmanagement.infrastructure.adapter.export.PdfExporter;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConfig;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConnectionFactory;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.SoldierRepositoryMySQL;
@@ -58,6 +60,7 @@ public final class DependencyContainer {
         private final SoldierController soldierController;
         private final MilitaryQueryUseCase militaryQueryUseCase;
         private final ReportExportService reportExportService;
+        private final ReportNotificationService reportNotificationService;
 
         public DependencyContainer() {
 
@@ -123,15 +126,24 @@ public final class DependencyContainer {
                 this.soldierController = new SoldierController(soldierUseCase);
                 // CONFIGURACION DE CONSULTAS DEL CEA
 
+                // CONFIGURACION DE CONSULTAS DEL CEA
+
+                final MilitaryQueryRepositoryMySQL militaryRepository = new MilitaryQueryRepositoryMySQL(connection);
+
+                this.militaryQueryUseCase = new MilitaryQueryService(militaryRepository);
+
+                // CONFIGURACION DE EXPORTADORES
+
                 this.reportExportService = new ReportExportService(
                                 List.of(
                                                 new JsonExporter(),
                                                 new ExcelExporter(),
                                                 new PdfExporter()));
 
-                final MilitaryQueryRepositoryMySQL militaryRepository = new MilitaryQueryRepositoryMySQL(connection);
+                // CONFIGURACION DE NOTIFICACIONES (PASO 4.3)
 
-                this.militaryQueryUseCase = new MilitaryQueryService(militaryRepository);
+                this.reportNotificationService = new ReportNotificationService(emailSender);
+
         }
 
         // ==========================================
@@ -152,6 +164,10 @@ public final class DependencyContainer {
 
         public ReportExportService reportExportService() {
                 return reportExportService;
+        }
+
+        public ReportNotificationService reportNotificationService() {
+                return reportNotificationService;
         }
 
         // ==========================================
