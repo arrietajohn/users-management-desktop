@@ -7,7 +7,7 @@ Aplicación Java de consola con arquitectura hexagonal (proyecto base del curso 
 - **Notificación por correo** (SMTP, Brevo) con el nombre de la consulta, la fecha, el formato y la cantidad de registros.
 - Manejo de fallos: si la base no responde se informa y se vuelve al menú; si falla el correo, el archivo se conserva y se muestran por separado los dos estados.
 
-Estudiante: [NOMBRE COMPLETO] - Código [CÓDIGO]. Docente: John Carlos Arrieta Arrieta.
+Estudiante: Santiago Oviedo Vargas - Código 7502613005. Docente: John Carlos Arrieta Arrieta.
 
 ## 1. Consultas implementadas (menú `[7]`)
 
