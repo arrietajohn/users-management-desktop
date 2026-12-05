@@ -40,3 +40,10 @@ build/
 .idea/
 *.log
 
+# Reportes generados localmente
+reports/
+
+# Archivos de entorno y credenciales
+.env
+.env.*
+!.env.example

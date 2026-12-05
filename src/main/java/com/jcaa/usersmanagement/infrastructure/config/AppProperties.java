@@ -41,4 +41,17 @@ public final class AppProperties {
   public int getInt(final String key) {
     return Integer.parseInt(get(key));
   }
+  public String getEnvOrProperty(
+          final String environmentVariable,
+          final String propertyKey
+  ) {
+    final String environmentValue = System.getenv(environmentVariable);
+
+    if (environmentValue != null && !environmentValue.isBlank()) {
+      return environmentValue;
+    }
+
+    return get(propertyKey);
+  }
+
 }

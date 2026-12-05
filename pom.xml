@@ -15,16 +15,26 @@
     <!-- Versiones de dependencias -->
     <lombok.version>1.18.36</lombok.version>
     <mysql.connector.version>9.3.0</mysql.connector.version>
+    <postgresql.version>42.7.8</postgresql.version>
     <slf4j.version>2.0.16</slf4j.version>
     <javamail.version>1.6.2</javamail.version>
     <bcrypt.version>0.10.2</bcrypt.version>
     <junit.version>5.11.4</junit.version>
     <mockito.version>5.15.2</mockito.version>
     <jacoco.version>0.8.11</jacoco.version>
+    <jackson.version>2.18.2</jackson.version>
+    <poi.version>5.4.1</poi.version>
+    <pdfbox.version>3.0.4</pdfbox.version>
   </properties>
 
   <dependencies>
 
+    <!-- PostgreSQL JDBC Connector para Supabase -->
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <version>${postgresql.version}</version>
+    </dependency>
     <!-- Lombok: reduce boilerplate -->
     <dependency>
       <groupId>org.projectlombok</groupId>
@@ -97,6 +107,27 @@
       <artifactId>mockito-junit-jupiter</artifactId>
       <version>${mockito.version}</version>
       <scope>test</scope>
+    </dependency>
+
+    <!-- Jackson: exportación JSON -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>${jackson.version}</version>
+    </dependency>
+
+    <!-- Apache POI: exportación Excel -->
+    <dependency>
+      <groupId>org.apache.poi</groupId>
+      <artifactId>poi-ooxml</artifactId>
+      <version>${poi.version}</version>
+    </dependency>
+
+    <!-- Apache PDFBox: exportación PDF -->
+    <dependency>
+      <groupId>org.apache.pdfbox</groupId>
+      <artifactId>pdfbox</artifactId>
+      <version>${pdfbox.version}</version>
     </dependency>
 
     <!-- SLF4J Simple para logging -->
