@@ -115,6 +115,12 @@
       <artifactId>openpdf</artifactId>
       <version>2.0.3</version>
     </dependency>
+    <!-- POI escribe logs con Log4j2: se redirigen a SLF4J para no ensuciar la consola -->
+    <dependency>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-to-slf4j</artifactId>
+      <version>2.24.3</version>
+    </dependency>
 
     <!-- SLF4J Simple para logging -->
     <dependency>
