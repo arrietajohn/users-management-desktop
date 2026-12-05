@@ -1,0 +1,19 @@
+# Copiar este archivo como config.local.properties (en la raiz del proyecto) y poner los datos reales.
+# config.local.properties esta en .gitignore: nunca se sube al repositorio.
+db.host=mysql-xxxxxx.aivencloud.com
+db.port=12345
+db.name=elecciones_alcalde
+db.username=avnadmin
+db.password=CAMBIAR
+db.ssl.mode=REQUIRED
+
+smtp.host=smtp-relay.brevo.com
+smtp.port=587
+smtp.username=xxxxxx@smtp-brevo.com
+smtp.password=CAMBIAR
+smtp.from.address=correo-verificado-en-brevo@dominio.com
+smtp.from.name=Sistema Electoral CEA 23
+
+report.output.dir=reportes
+report.notify.to=correo-de-prueba@dominio.com
+report.notify.name=Equipo de prueba
