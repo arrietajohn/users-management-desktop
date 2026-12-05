@@ -40,3 +40,7 @@ build/
 .idea/
 *.log
 
+
+### Configuracion local y reportes generados ###
+config.local.properties
+reportes/
