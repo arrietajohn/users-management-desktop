@@ -40,3 +40,8 @@ build/
 .idea/
 *.log
 
+### Credenciales y reportes generados (Unidad 4) ###
+.env
+.env.*
+!.env.example
+reports/
