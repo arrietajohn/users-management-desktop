@@ -76,6 +76,10 @@ public final class JavaMailEmailSenderAdapter implements EmailSenderPort {
     properties.put(MAIL_SMTP_PORT, String.valueOf(config.port()));
     properties.put(MAIL_SMTP_AUTH, "true");
     properties.put(MAIL_SMTP_STARTTLS, "true");
+    // Sin estos tiempos máximos, un SMTP que no responde deja la consola colgada indefinidamente.
+    properties.put("mail.smtp.connectiontimeout", "10000");
+    properties.put("mail.smtp.timeout", "15000");
+    properties.put("mail.smtp.writetimeout", "15000");
     return properties;
   }
 }

@@ -31,12 +31,6 @@
       <artifactId>gson</artifactId>
       <version>2.11.0</version>
     </dependency>
-<!-- JSON (Gson) -->
-    <dependency>
-      <groupId>com.google.code.gson</groupId>
-      <artifactId>gson</artifactId>
-      <version>2.11.0</version>
-    </dependency>
 
     <!-- Excel (.xlsx) (Apache POI) -->
     <dependency>
@@ -45,18 +39,11 @@
       <version>5.3.0</version>
     </dependency>
 
-    <!-- PDF (OpenPDF) -->
+    <!-- POI usa log4j-api: este puente lo redirige a SLF4J y evita el aviso "StatusLogger" -->
     <dependency>
-      <groupId>com.github.librepdf</groupId>
-      <artifactId>openpdf</artifactId>
-      <version>2.0.3</version>
-    </dependency>
-    
-    <!-- Excel (.xlsx) (Apache POI) -->
-    <dependency>
-      <groupId>org.apache.poi</groupId>
-      <artifactId>poi-ooxml</artifactId>
-      <version>5.3.0</version>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-to-slf4j</artifactId>
+      <version>2.23.1</version>
     </dependency>
 
     <!-- PDF (OpenPDF) -->
