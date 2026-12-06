@@ -8,7 +8,10 @@ import com.jcaa.usersmanagement.application.usecase.ObtenerModeloVehiculoPorIdCa
 import com.jcaa.usersmanagement.domain.model.ModeloVehiculo;
 import com.jcaa.usersmanagement.domain.ports.PuertoRepositorioModeloVehiculo;
 import com.jcaa.usersmanagement.infrastructure.adapter.RepositorioModeloVehiculoEnMemoria;
+import com.jcaa.usersmanagement.infrastructure.config.CeaDependencyContainer;
+import com.jcaa.usersmanagement.infrastructure.config.ConfigurationException;
 import com.jcaa.usersmanagement.infrastructure.config.DependencyContainer;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.CeaReportCli;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.UserManagementCli;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.ConsoleIO;
 import java.util.List;
@@ -40,6 +43,7 @@ public final class Main {
         System.out.println("==========================================");
         System.out.println("1. Gestión de Usuarios (Sistema Base)");
         System.out.println("2. Gestión de Modelos de Vehículos (CRUDL)");
+        System.out.println("3. Consultas y reportes CEA Álbum Musical (BD remota)");
         System.out.println("0. Salir del programa");
         System.out.print("Seleccione una opción: ");
 
@@ -53,6 +57,9 @@ public final class Main {
           case "2":
             ejecutarMenuVehiculos(scanner, crearVehiculo, listarVehiculos, buscarVehiculo, actualizarVehiculo, eliminarVehiculo);
             break;
+          case "3":
+            ejecutarConsultasCea(scanner);
+            break;
           case "0":
             ejecutando = false;
             System.out.println("Saliendo del sistema...");
@@ -61,6 +68,20 @@ public final class Main {
             System.out.println("Opción no válida. Intente nuevamente.");
         }
       }
+    }
+  }
+
+  private static void ejecutarConsultasCea(final Scanner scanner) {
+    try {
+      final CeaDependencyContainer ceaContainer = new CeaDependencyContainer();
+      new CeaReportCli(
+              ceaContainer.reportUseCase(),
+              new ConsoleIO(scanner, System.out),
+              ceaContainer.defaultRecipient())
+          .start();
+    } catch (final ConfigurationException exception) {
+      System.out.println("-> Configuración incompleta: " + exception.getMessage());
+      System.out.println("   Copie .env.example a .env y complete las credenciales (ver README).");
     }
   }
 
